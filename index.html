@@ -688,12 +688,20 @@ body.privacy .t-big.mask,body.privacy .dp-amt.mask{filter:blur(.32em)}
 .hero-sub{font-size:12.5px;color:var(--muted);font-weight:550;margin-top:6px}
 .hero-sub:empty{display:none}
 
-/* quadrato 2: la giornata per piattaforma, quattro schede */
+/* quadrato 2: la giornata per piattaforma, una scheda per All e per ciascuna */
 .dp-tabs{display:flex;gap:2px;margin-top:12px;border-bottom:1px solid color-mix(in srgb,currentColor 35%,transparent)}
 .dp-tabs button{flex:1 1 auto;min-height:32px;padding:4px 5px;font-size:12.5px;font-weight:600;white-space:nowrap;
   color:inherit;border-radius:8px 8px 0 0;margin-bottom:-1px;border-bottom:2px solid transparent}
 .dp-tabs button[aria-selected="true"]{font-weight:780;border-bottom-color:currentColor}
 .dp-tabs button:focus-visible,.dp-panel:focus-visible{outline:2px solid currentColor;outline-offset:1px}
+/* cinque schede (c'è Revolut, classe n5) in un quadrato stretto (≈1121-1250
+   px di pagina, e il telefono): meno spazio fra le schede e corpo che segue
+   la larghezza del quadrato, mai sotto 10 px. Niente a capo, i pallini restano;
+   con quattro schede, o col quadrato largo, tutto come prima. */
+@container (max-width:340px){
+  .dp-tabs.n5{gap:1px}
+  .dp-tabs.n5 button{padding:4px 2px;font-size:clamp(10px,4.5cqw - 1.5px,12.5px)}
+}
 .dp-panel{flex:1;display:flex;flex-direction:column;min-height:0;padding-top:14px;border-radius:6px}
 .dp-amt{font-size:44px;font-size:clamp(30px,19cqw,76px);font-weight:780;letter-spacing:-1.4px;line-height:1.02;white-space:nowrap}
 .dp-pct{font-size:22px;font-size:clamp(20px,7.5cqw,32px);font-weight:750;margin-top:4px}
@@ -5145,9 +5153,11 @@ function enrich(){
 }
 /* La giornata per piattaforma, per il secondo quadrato della Home. Riceve le
    posizioni attive già arricchite da enrich() e somma, per tutto il
-   portafoglio (all), per Fineco, Directa e Scalable Capital e per i titoli
-   senza piattaforma (none): variazione di oggi (day, somma di p._day),
-   valore, numero di posizioni (n) e quante hanno il dato (nData), migliore e
+   portafoglio (all), per ogni piattaforma di PLATFORMS (Fineco, Directa,
+   Scalable Capital, Revolut) e per i titoli senza piattaforma (none). DAY_PF
+   è scritto a parte e deve avere tutte le chiavi di PLATFORMS: una
+   piattaforma che manca qui manda in errore la somma. Variazione di oggi
+   (day, somma di p._day), valore, numero di posizioni (n) e quante hanno il dato (nData), migliore e
    peggiore per p._dayPct fra quelle col dato. La percentuale è la regola di
    T.dayPct: day/(value−day), 0 se il denominatore non è positivo, quindi per
    "all" coincide con T.day e T.dayPct. Ha il dato una posizione con
@@ -5157,7 +5167,7 @@ function enrich(){
    non concorre a migliore e peggiore. Un conto deposito ha la variazione
    vera, zero: conta fra quelle col dato ma non concorre a migliore e
    peggiore. Pura. */
-const DAY_PF=['all','Fineco','Directa','Scalable Capital','none'];
+const DAY_PF=['all','Fineco','Directa','Scalable Capital','Revolut','none'];
 function dayByPlatform(positions){
   const out={};
   DAY_PF.forEach(k=>{ out[k]={day:0,pct:0,value:0,n:0,nData:0,best:null,worst:null}; });
@@ -6030,27 +6040,37 @@ function renderValueTile(){
   setTileLevel($('#tileValue'),S.positions.length?tileLevel(T.pnlPct,'total'):'flat');
 }
 /* Quadrato 2: la giornata di tutto il portafoglio e di ciascuna piattaforma,
-   in quattro schede (role tablist). La scheda aperta è UI.dayPlatform. */
-function dayTabs(){
-  return [{k:'all',l:'All',s:''}].concat(PLATFORMS.map(p=>({k:p.k,l:p.k.split(' ')[0],s:p.s})));
+   in schede (role tablist): All e quelle di PLATFORMS. La scheda aperta è
+   UI.dayPlatform. Revolut compare solo se ha almeno una posizione attiva che
+   non è un conto deposito: con il solo conto mostrerebbe sempre € 0 (il conto
+   resta contato in All). Le altre restano sempre, anche vuote. */
+function dayTabs(positions){
+  const rv=(positions||[]).some(p=>p&&!isClosed(p)&&!isDeposit(p)&&normPlatform(p.platform)==='Revolut');
+  return [{k:'all',l:'All',s:''}].concat(PLATFORMS.filter(p=>p.k!=='Revolut'||rv)
+    .map(p=>({k:p.k,l:p.k.split(' ')[0],s:p.s})));
 }
 /* Lo stato delle borse di adesso, per l'interfaccia (vedi exchangeStatus) */
 const marketsNow=list=>exchangeStatus(list,Date.now(),S.lastUpdate);
 function renderDayTile(){
   const bar=$('#dayTabs'), panel=$('#dayPanel'); if(!bar||!panel)return;
-  const tabs=dayTabs();
+  const act=activePositions(), tabs=dayTabs(act);
   if(!tabs.some(t=>t.k===UI.dayPlatform))UI.dayPlatform='all';
   const cur=UI.dayPlatform;
-  /* i pulsanti si scrivono una volta: ridisegnarli toglierebbe il focus */
-  if(!$$('#dayTabs [role="tab"]').length)bar.innerHTML=tabs.map((t,i)=>
-    '<button type="button" role="tab" id="dpTab'+i+'" data-pf="'+esc(t.k)+'" aria-controls="dayPanel" aria-selected="false" tabindex="-1">'+
-    (t.s?'<span aria-hidden="true">'+t.s+'</span> ':'')+esc(t.l)+'</button>').join('');
+  /* i pulsanti si riscrivono solo quando cambia l'elenco delle schede:
+     ridisegnarli a ogni giro toglierebbe il focus */
+  const ora=$$('#dayTabs [role="tab"]').map(b=>b.getAttribute('data-pf')).join('|');
+  if(ora!==tabs.map(t=>t.k).join('|')){
+    bar.className='dp-tabs'+(tabs.length>4?' n5':''); /* n5: schede più strette, vedi il CSS */
+    bar.innerHTML=tabs.map((t,i)=>
+      '<button type="button" role="tab" id="dpTab'+i+'" data-pf="'+esc(t.k)+'" aria-controls="dayPanel" aria-selected="false" tabindex="-1">'+
+      (t.s?'<span aria-hidden="true">'+t.s+'</span> ':'')+esc(t.l)+'</button>').join('');
+  }
   $$('#dayTabs [role="tab"]').forEach(b=>{
     const on=b.getAttribute('data-pf')===cur;
     b.setAttribute('aria-selected',on?'true':'false'); b.setAttribute('tabindex',on?'0':'-1');
     if(on)panel.setAttribute('aria-labelledby',b.id);
   });
-  const act=activePositions(), all=dayByPlatform(act), o=all[cur];
+  const all=dayByPlatform(act), o=all[cur];
   /* la seduta e le borse della scheda aperta: tutte, o una piattaforma */
   const mine=cur==='all'?act:act.filter(p=>(normPlatform(p.platform)||'none')===cur);
   const sc=T.dayScope||{mode:'legacy'}, xs=marketsNow(mine);
@@ -7765,7 +7785,9 @@ function demoData(){
      titolo è entrato davvero in portafoglio */
   const ago=m=>{ const d=new Date(); d.setMonth(d.getMonth()-m); return todayISO(d); };
   [28,26,24,20,16,14,10,7,4].forEach((m,i)=>{ if(P[i])P[i].dateAdded=ago(m); });
-  P.forEach((p,i)=>{ p.platform=PLATFORMS[i%PLATFORMS.length].k; });
+  /* solo le prime tre: con Revolut in rotazione cambierebbero gli esempi */
+  const pf3=PLATFORMS.slice(0,3);
+  P.forEach((p,i)=>{ p.platform=pf3[i%pf3.length].k; });
   /* il tier di ogni titolo; l'Eni resta senza, per mostrare "Non assegnato" */
   ['Core','Satellite','Satellite','Thematic','Core','Hedge','','Speculative','Hedge']
     .forEach((t,i)=>{ if(P[i]&&t)P[i].tier=t; });
@@ -7847,7 +7869,8 @@ function normFactor(f){ f=(f||'').trim(); return FACTORS.indexOf(f)>-1?f:'Nessun
 const PLATFORMS=[
   {k:'Fineco',s:'🔵'},
   {k:'Directa',s:'🟠'},
-  {k:'Scalable Capital',s:'🟢'}
+  {k:'Scalable Capital',s:'🟢'},
+  {k:'Revolut',s:'🟣'}
 ];
 const PF_NONE='-'; /* valore del filtro per i titoli senza piattaforma */
 function normPlatform(v){
@@ -7855,6 +7878,7 @@ function normPlatform(v){
   if(s.indexOf('fineco')>-1)return 'Fineco';
   if(s.indexOf('directa')>-1)return 'Directa';
   if(s.indexOf('scalable')>-1)return 'Scalable Capital';
+  if(s.indexOf('revolut')>-1)return 'Revolut';
   return '';
 }
 const platformOf=v=>PLATFORMS.filter(x=>x.k===normPlatform(v))[0]||null;
@@ -15912,8 +15936,11 @@ function idealSideHTML(d,id){
   const leg='<div class="right"><span class="sub">now · ideal</span></div>';
   const fac='<div class="card" id="idFactors"><div class="card-hd"><h2>Factor style</h2>'+leg+'</div><div class="card-bd">'+
     idealMinisHTML(pal(d.factor),inv)+'</div></div>';
+  /* piattaforme: colore per nome (PAL all'indice in PLATFORMS), così
+     Revolut è viola anche quando manca una delle altre; senza piattaforma grigio */
+  const pfc=k=>{ const i=PLATFORMS.findIndex(x=>x.k===k); return i<0?'var(--muted)':PAL[i%PAL.length]; };
   const pf='<div class="card" id="idPlatforms"><div class="card-hd"><h2>Platforms</h2>'+leg+'</div><div class="card-bd">'+
-    idealMinisHTML(pal(d.platform),inv)+'</div></div>';
+    idealMinisHTML(d.platform.map(x=>Object.assign({c:pfc(x.k)},x)),inv)+'</div></div>';
   const tmax=Math.max(1,...d.theme.map(x=>x.ideal));
   const th='<div class="card" id="idThemes"><div class="card-hd"><h2>Top themes</h2></div><div class="card-bd">'+
     (d.theme.length?d.theme.map(x=>'<div class="id-th"><div class="id-th-hd"><span class="nm">'+esc(x.k)+'</span><b class="num">'+nf(x.ideal,1)+'%</b></div>'+
