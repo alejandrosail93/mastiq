@@ -702,8 +702,6 @@ body.privacy .t-big.mask,body.privacy .dp-amt.mask{filter:blur(.32em)}
   .dp-tabs.n5{gap:1px}
   .dp-tabs.n5 button{padding:4px 2px;font-size:clamp(10px,4.5cqw - 1.5px,12.5px)}
 }
-.pf-logo{width:14px;height:14px;border-radius:4px;vertical-align:-2px;
-  box-shadow:0 0 0 1px color-mix(in srgb,currentColor 30%,transparent)}
 .dp-panel{flex:1;display:flex;flex-direction:column;min-height:0;padding-top:14px;border-radius:6px}
 .dp-amt{font-size:44px;font-size:clamp(30px,19cqw,76px);font-weight:780;letter-spacing:-1.4px;line-height:1.02;white-space:nowrap}
 .dp-pct{font-size:22px;font-size:clamp(20px,7.5cqw,32px);font-weight:750;margin-top:4px}
@@ -4671,10 +4669,6 @@ function tkFull(o){
    ripuliti, con la mappa nomi/ticker → chiave. Il blocco fra i marcatori lo
    scrive tools/build-logos.js. */
 /*LOGHI:INIZIO — generato da tools/build-logos.js: non modificare a mano*/
-const PF_SVG={
-"revolut":"<svg width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"14.72\" fill=\"#000000\"/><path fill=\"#FFFFFF\" fill-rule=\"evenodd\" d=\"M16.82 53.69C16.79 53.66 16.77 46.34 16.77 37.41C16.77 24.88 16.79 21.16 16.85 21.1C16.97 20.98 24.65 20.98 24.76 21.1C24.88 21.22 24.88 53.53 24.76 53.65C24.7 53.71 23.72 53.73 20.77 53.73C18.62 53.73 16.84 53.71 16.82 53.69zM41.77 53.61C41.69 53.55 40.04 51.29 38.11 48.6C36.18 45.91 33.28 41.89 31.68 39.67C30.08 37.45 28.73 35.56 28.69 35.47C28.63 35.36 28.61 34.46 28.63 32.03C28.65 28.86 28.65 28.73 28.78 28.64C28.89 28.56 29.56 28.54 32.89 28.54C35.27 28.54 37.1 28.51 37.44 28.47C38.19 28.38 39.12 28.07 39.73 27.71C40.36 27.34 41.31 26.39 41.68 25.75C43 23.52 42.62 20.79 40.75 18.94C39.98 18.18 39.22 17.74 38.16 17.44L37.61 17.28L27.28 17.27C19.91 17.25 16.93 17.22 16.86 17.17C16.72 17.05 16.73 10.46 16.87 10.34C16.94 10.28 19.49 10.26 27.87 10.29C37.52 10.31 38.86 10.33 39.53 10.43C42.35 10.85 44.48 11.89 46.37 13.79C49.13 16.55 50.62 20.45 50.25 23.92C49.84 27.72 47.69 31.34 44.66 33.36C43.17 34.36 41.46 35 39.33 35.35C38.84 35.43 38.43 35.52 38.42 35.57C38.41 35.61 41.31 39.68 44.87 44.62C48.43 49.57 51.34 53.64 51.34 53.67C51.34 53.71 49.38 53.73 46.62 53.73C42.23 53.73 41.9 53.72 41.77 53.61z\"/><\/svg>",
-"scalable-capital":"<svg width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"15.75\" fill=\"#101112\"/><path fill=\"#28EBCF\" fill-rule=\"evenodd\" d=\"M18.5 47.92C17.61 47.73 16.76 47.07 16.36 46.25C15.99 45.5 16 45.72 16 40.15L16 35.18L18.38 37.55C24.26 43.42 25.95 45.31 26.76 46.92C26.94 47.27 27.2 47.9 27.2 47.98C27.2 47.99 25.32 48 23.01 48C19.63 47.99 18.76 47.98 18.5 47.92zM35.18 47.94C34.83 46.96 34.44 46.26 33.66 45.25C32.53 43.81 31.86 43.11 24.5 35.73C17.43 28.64 17.52 28.73 16.96 27.71C16.29 26.48 15.95 25 16.02 23.55C16.19 19.85 18.86 16.8 22.53 16.12C22.98 16.03 23.31 16.03 25.92 16.03L28.81 16.03L28.97 16.45C29.4 17.6 30.29 18.82 32.19 20.89C32.53 21.27 35.82 24.59 39.5 28.28C46.57 35.36 46.48 35.27 47.04 36.29C48.44 38.84 48.29 42.08 46.65 44.5C45.47 46.24 43.77 47.38 41.62 47.86C41.15 47.96 41 47.97 38.16 47.99C35.75 48 35.2 47.99 35.18 47.94zM44.65 25.47C42.82 23.63 41 21.77 40.6 21.35C38.73 19.35 37.77 18.13 37.24 17.07C37.06 16.73 36.8 16.1 36.8 16.02C36.8 16.01 38.67 16 40.96 16C45.63 16 45.51 15.99 46.25 16.36C46.84 16.65 47.35 17.16 47.64 17.75C48.01 18.5 48 18.29 47.99 23.85L47.98 28.81L44.65 25.47z\"/><\/svg>"
-};
 const LOGO_SVG={
 "adobe":"<svg viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#ED1C24\" d=\"M0 0h18v18H0z\"/><path d=\"M7.676 4H4v10L7.676 4zm2.647 0H14v10L10.323 4zM9 7.667L7.382 12h1.765l.588 2h1.618L9 7.666z\" fill=\"#fff\"/><\/svg>",
 "alphabet":"<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#F0F3FA\" d=\"M0 0h18v18H0z\"/><path d=\"m7.58 6-.37-.76a8.27 8.27 0 0 0-.43-.73 5.02 5.02 0 0 1 5.7.93v.05L11.3 6.66h-.01a3.25 3.25 0 0 0-3.7-.65Z\" fill=\"#F71603\"/><path d=\"M6.78 4.51a8.28 8.28 0 0 1 .8 1.5c-.77.38-1.33.97-1.66 1.77a37.1 37.1 0 0 1-1.57-.64l.21-.45A4.98 4.98 0 0 1 6.78 4.5Z\" fill=\"url(#alphabet-a)\"/><path d=\"M5.92 7.78c-.3.77-.3 1.54-.04 2.32-.53.2-1.06.38-1.6.55a5.02 5.02 0 0 1 .07-3.5c.52.22 1.04.43 1.57.63Z\" fill=\"url(#alphabet-b)\"/><path d=\"m13.94 9.04-1.24.59c-.2.1-.39.31-.58.37H9V8.37h4.99l.01.02-.06.65Z\" fill=\"#108CED\"/><path d=\"M13.94 9.04c-.03.74-.2 1.43-.5 2.08-.3.66-.73 1.23-1.27 1.7a6.28 6.28 0 0 0-1.12-1.27c.47-.4.8-.9 1-1.5.01-.05 0-.04.04-.11.19-.06.42-.22.61-.31l1.24-.59Z\" fill=\"url(#alphabet-c)\"/><path d=\"M5.88 10.1a3.3 3.3 0 0 0 1.15 1.56 20.02 20.02 0 0 0-1.09 1.3 4.96 4.96 0 0 1-1.66-2.31c.54-.17 1.07-.35 1.6-.55Z\" fill=\"url(#alphabet-d)\"/><path d=\"m11.05 11.55.36.36c.28.28.53.59.76.92a4.82 4.82 0 0 1-3.9 1.12 4.89 4.89 0 0 1-2.33-.98l.3-.37c.34-.42.6-.73.8-.94a3.34 3.34 0 0 0 3.06.44c.35-.13.67-.32.95-.55Z\" fill=\"url(#alphabet-e)\"/><defs><linearGradient id=\"alphabet-a\" x1=\"7.72\" y1=\"5.99\" x2=\"6.56\" y2=\"8.2\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#F71603\"/><stop offset=\".47\" stop-color=\"#FA6702\"/><stop offset=\"1\" stop-color=\"#FFA001\"/><\/linearGradient><linearGradient id=\"alphabet-b\" x1=\"5.44\" y1=\"7.65\" x2=\"4.95\" y2=\"10.65\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#FFA001\"/><stop offset=\".99\" stop-color=\"#FBCC07\"/><\/linearGradient><linearGradient id=\"alphabet-c\" x1=\"11.59\" y1=\"11.92\" x2=\"12.43\" y2=\"9.84\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#03B58F\"/><stop offset=\"1\" stop-color=\"#108CED\"/><\/linearGradient><linearGradient id=\"alphabet-d\" x1=\"4.72\" y1=\"10.66\" x2=\"5.66\" y2=\"12.96\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#FBC205\"/><stop offset=\"1\" stop-color=\"#00BC43\"/><\/linearGradient><linearGradient id=\"alphabet-e\" x1=\"9.19\" y1=\"12.99\" x2=\"11.96\" y2=\"12.32\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#00BC43\"/><stop offset=\"1\" stop-color=\"#03B58F\"/><\/linearGradient><\/defs><\/svg>",
@@ -4732,6 +4726,8 @@ const LOGO_SVG={
 "marvell":"<svg viewBox=\"0 0 56 56\" width=\"56\" height=\"56\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"url(#marvell-paint0_linear)\" d=\"M0 0h56v56H0z\"/><path d=\"M41 15l3-3v32l-3-3V15zM15 15l-3-3v32l3-3V15zM37 19l3-3H16l3 3h18zM37 37l3 3H16l3-3h18zM33 23l3-3v16l-3-3V23zM23 23l-3-3v16l3-3V23zM28 28l4-4h-8l4 4z\" fill=\"#fff\"/><defs><linearGradient id=\"marvell-paint0_linear\" x1=\"10.418\" y1=\"9.712\" x2=\"68.147\" y2=\"76.017\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#1A1E21\"/><stop offset=\"1\" stop-color=\"#06060A\"/><\/linearGradient><\/defs><\/svg>",
 "siemens":"<svg viewBox=\"0 0 56 56\" width=\"56\" height=\"56\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#099\" d=\"M0 0h56v56H0z\"/><path d=\"M51.438 24.156v1.55c-.74-.303-1.4-.457-1.977-.457-.341 0-.614.069-.818.202-.205.133-.31.298-.31.492 0 .259.232.489.697.695l1.344.709c1.087.562 1.626 1.307 1.626 2.244 0 .779-.286 1.4-.863 1.86-.573.464-1.344.694-2.304.694-.444 0-.841-.02-1.195-.064a8.582 8.582 0 01-1.21-.247v-1.622c.826.303 1.579.457 2.256.457.808 0 1.21-.254 1.21-.767 0-.255-.165-.46-.5-.622l-1.492-.69c-.55-.27-.96-.597-1.228-.985a2.358 2.358 0 01-.398-1.352c0-.717.279-1.294.83-1.733.554-.436 1.29-.655 2.207-.655.297 0 .64.029 1.02.081.383.056.751.125 1.105.21zM9.159 24.152v1.55c-.74-.304-1.399-.457-1.976-.457-.343 0-.614.069-.819.201-.204.134-.309.299-.309.493 0 .259.234.488.7.694l1.344.71c1.082.56 1.622 1.306 1.622 2.242 0 .779-.287 1.4-.86 1.86-.577.463-1.344.693-2.307.693-.443 0-.842-.02-1.195-.064a8.657 8.657 0 01-1.21-.247v-1.621c.83.303 1.582.456 2.255.456.808 0 1.21-.254 1.21-.766 0-.255-.163-.46-.494-.622l-1.493-.69c-.555-.269-.964-.596-1.228-.984A2.325 2.325 0 014 26.25c0-.718.276-1.295.83-1.734.551-.436 1.288-.654 2.204-.654.3 0 .64.028 1.023.081.38.056.748.125 1.102.21zM11 24h2v8h-2v-8zM20 24v1.479h-3v1.774h2.51v1.333H17v1.862h3V32h-5v-8h5zM37 24v1.479h-3v1.774h2.51v1.333H34v1.862h3V32h-5v-8h5zM30 24v8h-2v-5.277L26.21 32H24.95L23 26.723V32h-2v-8h2.89l1.61 4.98L27.22 24H30zM45 24v8h-2.43L40 26.869v5.13h-2V24h2.877L43 29.043V24h2z\" fill=\"#fff\"/><\/svg>",
 "bending-spoons":"<svg width=\"56\" height=\"56\" viewBox=\"0 0 56 56\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"url(#bending-spoons-a)\" d=\"M0 0h56v56H0z\"/><path d=\"M48 28.14A11.04 11.04 0 0 1 37.07 39h-.15c-2.59 0-5.08-.89-7.04-2.64l-5.24-4.86-.06-.05-.07-.06-.06-.04a2.2 2.2 0 0 0-2.31-.15c-.98.52-1.86 1.01-2.92 1.04h-.1a4.23 4.23 0 0 1-4.24-4.1v-.1c0-2.33 1.9-4.22 4.24-4.22h.1c.98.03 1.88.38 2.59.96l.07.06 9.95 9.24.07.06a7.44 7.44 0 0 0 5.02 1.87h.1A8.04 8.04 0 0 0 45 28.1V28a8.04 8.04 0 0 0-7.96-8h-.1a6.24 6.24 0 0 0-3.97 1.21.47.47 0 0 1-.61-.03l-1.87-1.82A9.24 9.24 0 0 1 36.92 17h.15A11.04 11.04 0 0 1 48 28v.14Z\" fill=\"#fff\"/><path d=\"M8 27.86A11.04 11.04 0 0 1 18.93 17h.15c2.59 0 5.08.89 7.04 2.64l5.24 4.86.06.05.07.06.06.04a2.2 2.2 0 0 0 2.31.15c.98-.52 1.86-1.01 2.92-1.04h.1c2.3 0 4.18 1.82 4.24 4.1v.1c0 2.33-1.9 4.22-4.24 4.22h-.1a4.24 4.24 0 0 1-2.59-.96l-.07-.06-9.95-9.24-.07-.06a7.43 7.43 0 0 0-5.02-1.87h-.1A8.04 8.04 0 0 0 11 27.9V28a8.04 8.04 0 0 0 7.96 8 6.6 6.6 0 0 0 3.3-.72c.27-.14.52-.3.76-.5.2-.14.46-.12.62.04l1.87 1.82c-.56.46-1.13.9-1.77 1.25a9.65 9.65 0 0 1-4.82 1.1A11.04 11.04 0 0 1 8 28v-.14Z\" fill=\"#fff\"/><defs><linearGradient id=\"bending-spoons-a\" x1=\"10.42\" y1=\"9.71\" x2=\"68.15\" y2=\"76.02\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#1A1E21\"/><stop offset=\"1\" stop-color=\"#06060A\"/><\/linearGradient><\/defs><\/svg>",
+"scalable-capital":"<svg width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"15.75\" fill=\"#101112\"/><path fill=\"#28EBCF\" fill-rule=\"evenodd\" d=\"M18.5 47.92C17.61 47.73 16.76 47.07 16.36 46.25C15.99 45.5 16 45.72 16 40.15L16 35.18L18.38 37.55C24.26 43.42 25.95 45.31 26.76 46.92C26.94 47.27 27.2 47.9 27.2 47.98C27.2 47.99 25.32 48 23.01 48C19.63 47.99 18.76 47.98 18.5 47.92zM35.18 47.94C34.83 46.96 34.44 46.26 33.66 45.25C32.53 43.81 31.86 43.11 24.5 35.73C17.43 28.64 17.52 28.73 16.96 27.71C16.29 26.48 15.95 25 16.02 23.55C16.19 19.85 18.86 16.8 22.53 16.12C22.98 16.03 23.31 16.03 25.92 16.03L28.81 16.03L28.97 16.45C29.4 17.6 30.29 18.82 32.19 20.89C32.53 21.27 35.82 24.59 39.5 28.28C46.57 35.36 46.48 35.27 47.04 36.29C48.44 38.84 48.29 42.08 46.65 44.5C45.47 46.24 43.77 47.38 41.62 47.86C41.15 47.96 41 47.97 38.16 47.99C35.75 48 35.2 47.99 35.18 47.94zM44.65 25.47C42.82 23.63 41 21.77 40.6 21.35C38.73 19.35 37.77 18.13 37.24 17.07C37.06 16.73 36.8 16.1 36.8 16.02C36.8 16.01 38.67 16 40.96 16C45.63 16 45.51 15.99 46.25 16.36C46.84 16.65 47.35 17.16 47.64 17.75C48.01 18.5 48 18.29 47.99 23.85L47.98 28.81L44.65 25.47z\"/><\/svg>",
+"revolut":"<svg width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"14.72\" fill=\"#000000\"/><path fill=\"#FFFFFF\" fill-rule=\"evenodd\" d=\"M16.82 53.69C16.79 53.66 16.77 46.34 16.77 37.41C16.77 24.88 16.79 21.16 16.85 21.1C16.97 20.98 24.65 20.98 24.76 21.1C24.88 21.22 24.88 53.53 24.76 53.65C24.7 53.71 23.72 53.73 20.77 53.73C18.62 53.73 16.84 53.71 16.82 53.69zM41.77 53.61C41.69 53.55 40.04 51.29 38.11 48.6C36.18 45.91 33.28 41.89 31.68 39.67C30.08 37.45 28.73 35.56 28.69 35.47C28.63 35.36 28.61 34.46 28.63 32.03C28.65 28.86 28.65 28.73 28.78 28.64C28.89 28.56 29.56 28.54 32.89 28.54C35.27 28.54 37.1 28.51 37.44 28.47C38.19 28.38 39.12 28.07 39.73 27.71C40.36 27.34 41.31 26.39 41.68 25.75C43 23.52 42.62 20.79 40.75 18.94C39.98 18.18 39.22 17.74 38.16 17.44L37.61 17.28L27.28 17.27C19.91 17.25 16.93 17.22 16.86 17.17C16.72 17.05 16.73 10.46 16.87 10.34C16.94 10.28 19.49 10.26 27.87 10.29C37.52 10.31 38.86 10.33 39.53 10.43C42.35 10.85 44.48 11.89 46.37 13.79C49.13 16.55 50.62 20.45 50.25 23.92C49.84 27.72 47.69 31.34 44.66 33.36C43.17 34.36 41.46 35 39.33 35.35C38.84 35.43 38.43 35.52 38.42 35.57C38.41 35.61 41.31 39.68 44.87 44.62C48.43 49.57 51.34 53.64 51.34 53.67C51.34 53.71 49.38 53.73 46.62 53.73C42.23 53.73 41.9 53.72 41.77 53.61z\"/><\/svg>",
 "ishares":"<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#1DA8DC\" d=\"M0 0h18v18H0z\"/><path d=\"M8 5V3h2v2H8Zm0 10V6h2v9H8Z\"/><\/svg>",
 "amundi":"<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#019DE0\" d=\"M0 0h18v18H0z\"/><path d=\"M6.21 5h-.93L3 11h1.05l.45-1.17H7L7.45 11h1.04L6.21 5ZM4.9 8.7l.84-2.3.86 2.3H4.9ZM9.9 6H9v5h1V7.45c.15-.18.48-.33.79-.37.2-.02.4 0 .52.12.18.2.19.64.19.77V11h1V7.37c.2-.15.49-.31.77-.34.18-.02.36 0 .5.13.23.19.23.61.23.8V11h1V8.04c0-.52-.06-1.17-.44-1.6a1.56 1.56 0 0 0-1.1-.44c-.47.02-.91.19-1.3.5-.17-.22-.5-.42-.85-.48a1.72 1.72 0 0 0-1.37.48L9.9 6ZM15 12H3v1h12v-1Z\" fill=\"#fff\"/><\/svg>",
 "invesco":"<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#000AD2\" d=\"M0 0h18v18H0z\"/><path d=\"m10.99 12.05-.45.47-.43-.47-.23-.73-.66-.24v-.46h-.44l-.22 1.16.23.75-1.01.47-.31-.47.21-.47v-.5h-.66l-.88.97-.66-.22v-.98l-1.15-.19-.83.48-.5-.23v-.99l.45-.23 1.76-.93.26.23.66-.7V8.3l.88-.93.44-1 .66-1.15L9.2 5h.44v.45l.88.93v.99l1.38 1.38 1.33.93.66.23.23.7.88.45-.44.47h-.44v-.47l-.66-.22-1.11-1.15-.88-.47-.94-1.4-.43-.45.21-.75-.66-.7-.45.46v1l-.42.45.88.92-.45.48.9.92v.47l.43.92H11l.49-.47-.23-.23-.27-.7h.5l.43.93.45.47-1.37.5Z\" fill=\"#fff\"/><\/svg>",
@@ -4802,6 +4798,8 @@ const LOGO_MAP=[
 {k:"marvell",n:["MARVELL"],t:["MRVL"]},
 {k:"siemens",n:["=SIEMENS","SIEMENS AG"],t:["SIE.DE","SIE.EQ"]},
 {k:"bending-spoons",n:["BENDING SPOONS"],t:[]},
+{k:"scalable-capital",n:["SAVINGS"],t:[],p:"Scalable Capital"},
+{k:"revolut",n:["SAVINGS"],t:[],p:"Revolut"},
 {k:"ishares",n:["ISHARES"],t:[]},
 {k:"amundi",n:["AMUNDI"],t:[]},
 {k:"invesco",n:["INVESCO"],t:[]},
@@ -4835,6 +4833,7 @@ function logoKey(o){
   const N=normLogoName(o.name);
   if(N)for(let i=0;i<LOGO_MAP.length;i++){
     const e=LOGO_MAP[i];
+    if(e.p&&e.p!==o.platform)continue; /* voce valida solo su quella piattaforma */
     for(let j=0;j<e.n.length;j++){
       const p=e.n[j];
       if(p.charAt(0)==='='){ if(N===p.slice(1))return e.k; }
@@ -6052,8 +6051,8 @@ function renderValueTile(){
    resta contato in All). Le altre restano sempre, anche vuote. */
 function dayTabs(positions){
   const rv=(positions||[]).some(p=>p&&!isClosed(p)&&!isDeposit(p)&&normPlatform(p.platform)==='Revolut');
-  return [{k:'all',l:'All',s:'',logo:''}].concat(PLATFORMS.filter(p=>p.k!=='Revolut'||rv)
-    .map(p=>({k:p.k,l:p.k.split(' ')[0],s:p.s,logo:p.logo})));
+  return [{k:'all',l:'All',s:''}].concat(PLATFORMS.filter(p=>p.k!=='Revolut'||rv)
+    .map(p=>({k:p.k,l:p.k.split(' ')[0],s:p.s})));
 }
 /* Lo stato delle borse di adesso, per l'interfaccia (vedi exchangeStatus) */
 const marketsNow=list=>exchangeStatus(list,Date.now(),S.lastUpdate);
@@ -6069,7 +6068,7 @@ function renderDayTile(){
     bar.className='dp-tabs'+(tabs.length>4?' n5':''); /* n5: schede più strette, vedi il CSS */
     bar.innerHTML=tabs.map((t,i)=>
       '<button type="button" role="tab" id="dpTab'+i+'" data-pf="'+esc(t.k)+'" aria-controls="dayPanel" aria-selected="false" tabindex="-1">'+
-      (t.s?'<span aria-hidden="true">'+platMarkHTML(t)+'</span> ':'')+esc(t.l)+'</button>').join('');
+      (t.s?'<span aria-hidden="true">'+t.s+'</span> ':'')+esc(t.l)+'</button>').join('');
   }
   $$('#dayTabs [role="tab"]').forEach(b=>{
     const on=b.getAttribute('data-pf')===cur;
@@ -7875,8 +7874,8 @@ function normFactor(f){ f=(f||'').trim(); return FACTORS.indexOf(f)>-1?f:'Nessun
 const PLATFORMS=[
   {k:'Fineco',s:'🔵'},
   {k:'Directa',s:'🟠'},
-  {k:'Scalable Capital',s:'🟢',logo:'scalable-capital'},
-  {k:'Revolut',s:'🟣',logo:'revolut'}
+  {k:'Scalable Capital',s:'🟢'},
+  {k:'Revolut',s:'🟣'}
 ];
 const PF_NONE='-'; /* valore del filtro per i titoli senza piattaforma */
 function normPlatform(v){
@@ -7889,15 +7888,6 @@ function normPlatform(v){
 }
 const platformOf=v=>PLATFORMS.filter(x=>x.k===normPlatform(v))[0]||null;
 const platformLabel=v=>{ const pf=platformOf(v); return pf?pf.s+' '+pf.k:''; };
-/* Il segno della piattaforma in HTML: il logo, se c'è, altrimenti il pallino
-   (Fineco, Directa e la versione senza loghi). Nei menu a tendina nativi
-   un'immagine non si può mettere: lì resta platformLabel. */
-function platMarkHTML(pf){
-  const svg=pf&&pf.logo?PF_SVG[pf.logo]:'';
-  if(svg)return '<img class="pf-logo" alt="" src="'+esc('data:image/svg+xml,'+encodeURIComponent(svg))+'">';
-  return pf&&pf.s?pf.s:'';
-}
-const platformHTML=v=>{ const pf=platformOf(v); return pf?platMarkHTML(pf)+' '+esc(pf.k):''; };
 /* Menu piattaforma, uguale sopra la tabella e nel riquadro Contributo: elenco
    fisso col numero di titoli di ognuna; "Senza piattaforma" compare solo
    finché c'è qualcosa da assegnare. Ritorna la scelta da tenere: "senza"
@@ -8168,9 +8158,9 @@ function renderContrib(){
      G/P sul capitale investito, variazione di oggi sul valore di ieri */
   const sum=f=>arr.reduce((a,p)=>a+num(p[f]),0), shown=sum(k);
   const base=day?sum('_value')-shown:sum('_cost'), shownPct=base>0?shown/base*100:0;
-  const pfLbl=UI.contribPlatform===PF_NONE?'⚪ No platform':platformHTML(UI.contribPlatform);
+  const pfLbl=UI.contribPlatform===PF_NONE?'⚪ No platform':platformLabel(UI.contribPlatform);
   $('#contribTot').innerHTML='<span class="l">'+(day?'Today\'s change':'Gain / Loss')+
-    ' · '+(pfLbl||'all platforms')+'</span>'+
+    ' · '+esc(pfLbl||'all platforms')+'</span>'+
     '<span class="v px mask '+(shown>=0?'up':'down')+'">'+(shown>=0?'+':'−')+money0(Math.abs(shown))+'</span>'+
     '<span class="p px '+(shown>=0?'up':'down')+'">'+pctv(shownPct)+'</span>';
   const win=arr.filter(p=>p[k]>0).length, lose=arr.filter(p=>p[k]<0).length, flat=arr.length-win-lose;
@@ -9260,7 +9250,7 @@ function openDrawer(id){
     ['Estimated annual income',p.yield?money(p._value*num(p.yield)/100):'—',1],
     ['TER / annual costs',p.ter!=null&&p.ter!==''?nf(num(p.ter),2)+'%':'—',0]
   ]).concat([
-    ['Platform',platformHTML(p.platform)||'—',0],
+    ['Platform',esc(platformLabel(p.platform)||'—'),0],
     ['Category',esc(p.cls||'—'),0],
     ['Sector',esc(p.sector||'—'),0],
     ['Country / Region',esc(p.country||'—'),0],
@@ -12950,8 +12940,8 @@ function renderWatchlist(){
     /* piattaforma e tier sotto il nome, solo se ci sono: nella watchlist
        aiutano a ricordare dove comprare e che ruolo avrà il titolo (nella
        tabella posizioni la piattaforma resta fuori dalle righe) */
-    const pf=platformHTML(w.platform), tr=normPTier(w.tier);
-    const tags=(pf?'<span class="badge sm" title="Platform">'+pf+'</span>':'')+
+    const pf=platformLabel(w.platform), tr=normPTier(w.tier);
+    const tags=(pf?'<span class="badge sm" title="Platform">'+esc(pf)+'</span>':'')+
       (tr?'<span class="badge sm" title="Tier: '+esc(tr)+'"><span class="bdot" style="background:'+
         PTIER_COLORS[tr]+'"></span>'+esc(tr)+'</span>':'')+
       /* aggiunto da Ideal portfolio con "Apply targets" */
