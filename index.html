@@ -702,6 +702,8 @@ body.privacy .t-big.mask,body.privacy .dp-amt.mask{filter:blur(.32em)}
   .dp-tabs.n5{gap:1px}
   .dp-tabs.n5 button{padding:4px 2px;font-size:clamp(10px,4.5cqw - 1.5px,12.5px)}
 }
+.pf-logo{width:14px;height:14px;border-radius:4px;vertical-align:-2px;
+  box-shadow:0 0 0 1px color-mix(in srgb,currentColor 30%,transparent)}
 .dp-panel{flex:1;display:flex;flex-direction:column;min-height:0;padding-top:14px;border-radius:6px}
 .dp-amt{font-size:44px;font-size:clamp(30px,19cqw,76px);font-weight:780;letter-spacing:-1.4px;line-height:1.02;white-space:nowrap}
 .dp-pct{font-size:22px;font-size:clamp(20px,7.5cqw,32px);font-weight:750;margin-top:4px}
@@ -4669,6 +4671,10 @@ function tkFull(o){
    ripuliti, con la mappa nomi/ticker → chiave. Il blocco fra i marcatori lo
    scrive tools/build-logos.js. */
 /*LOGHI:INIZIO — generato da tools/build-logos.js: non modificare a mano*/
+const PF_SVG={
+"revolut":"<svg width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"14.72\" fill=\"#000000\"/><path fill=\"#FFFFFF\" fill-rule=\"evenodd\" d=\"M16.82 53.69C16.79 53.66 16.77 46.34 16.77 37.41C16.77 24.88 16.79 21.16 16.85 21.1C16.97 20.98 24.65 20.98 24.76 21.1C24.88 21.22 24.88 53.53 24.76 53.65C24.7 53.71 23.72 53.73 20.77 53.73C18.62 53.73 16.84 53.71 16.82 53.69zM41.77 53.61C41.69 53.55 40.04 51.29 38.11 48.6C36.18 45.91 33.28 41.89 31.68 39.67C30.08 37.45 28.73 35.56 28.69 35.47C28.63 35.36 28.61 34.46 28.63 32.03C28.65 28.86 28.65 28.73 28.78 28.64C28.89 28.56 29.56 28.54 32.89 28.54C35.27 28.54 37.1 28.51 37.44 28.47C38.19 28.38 39.12 28.07 39.73 27.71C40.36 27.34 41.31 26.39 41.68 25.75C43 23.52 42.62 20.79 40.75 18.94C39.98 18.18 39.22 17.74 38.16 17.44L37.61 17.28L27.28 17.27C19.91 17.25 16.93 17.22 16.86 17.17C16.72 17.05 16.73 10.46 16.87 10.34C16.94 10.28 19.49 10.26 27.87 10.29C37.52 10.31 38.86 10.33 39.53 10.43C42.35 10.85 44.48 11.89 46.37 13.79C49.13 16.55 50.62 20.45 50.25 23.92C49.84 27.72 47.69 31.34 44.66 33.36C43.17 34.36 41.46 35 39.33 35.35C38.84 35.43 38.43 35.52 38.42 35.57C38.41 35.61 41.31 39.68 44.87 44.62C48.43 49.57 51.34 53.64 51.34 53.67C51.34 53.71 49.38 53.73 46.62 53.73C42.23 53.73 41.9 53.72 41.77 53.61z\"/><\/svg>",
+"scalable-capital":"<svg width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"15.75\" fill=\"#101112\"/><path fill=\"#28EBCF\" fill-rule=\"evenodd\" d=\"M18.5 47.92C17.61 47.73 16.76 47.07 16.36 46.25C15.99 45.5 16 45.72 16 40.15L16 35.18L18.38 37.55C24.26 43.42 25.95 45.31 26.76 46.92C26.94 47.27 27.2 47.9 27.2 47.98C27.2 47.99 25.32 48 23.01 48C19.63 47.99 18.76 47.98 18.5 47.92zM35.18 47.94C34.83 46.96 34.44 46.26 33.66 45.25C32.53 43.81 31.86 43.11 24.5 35.73C17.43 28.64 17.52 28.73 16.96 27.71C16.29 26.48 15.95 25 16.02 23.55C16.19 19.85 18.86 16.8 22.53 16.12C22.98 16.03 23.31 16.03 25.92 16.03L28.81 16.03L28.97 16.45C29.4 17.6 30.29 18.82 32.19 20.89C32.53 21.27 35.82 24.59 39.5 28.28C46.57 35.36 46.48 35.27 47.04 36.29C48.44 38.84 48.29 42.08 46.65 44.5C45.47 46.24 43.77 47.38 41.62 47.86C41.15 47.96 41 47.97 38.16 47.99C35.75 48 35.2 47.99 35.18 47.94zM44.65 25.47C42.82 23.63 41 21.77 40.6 21.35C38.73 19.35 37.77 18.13 37.24 17.07C37.06 16.73 36.8 16.1 36.8 16.02C36.8 16.01 38.67 16 40.96 16C45.63 16 45.51 15.99 46.25 16.36C46.84 16.65 47.35 17.16 47.64 17.75C48.01 18.5 48 18.29 47.99 23.85L47.98 28.81L44.65 25.47z\"/><\/svg>"
+};
 const LOGO_SVG={
 "adobe":"<svg viewBox=\"0 0 18 18\" width=\"18\" height=\"18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#ED1C24\" d=\"M0 0h18v18H0z\"/><path d=\"M7.676 4H4v10L7.676 4zm2.647 0H14v10L10.323 4zM9 7.667L7.382 12h1.765l.588 2h1.618L9 7.666z\" fill=\"#fff\"/><\/svg>",
 "alphabet":"<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#F0F3FA\" d=\"M0 0h18v18H0z\"/><path d=\"m7.58 6-.37-.76a8.27 8.27 0 0 0-.43-.73 5.02 5.02 0 0 1 5.7.93v.05L11.3 6.66h-.01a3.25 3.25 0 0 0-3.7-.65Z\" fill=\"#F71603\"/><path d=\"M6.78 4.51a8.28 8.28 0 0 1 .8 1.5c-.77.38-1.33.97-1.66 1.77a37.1 37.1 0 0 1-1.57-.64l.21-.45A4.98 4.98 0 0 1 6.78 4.5Z\" fill=\"url(#alphabet-a)\"/><path d=\"M5.92 7.78c-.3.77-.3 1.54-.04 2.32-.53.2-1.06.38-1.6.55a5.02 5.02 0 0 1 .07-3.5c.52.22 1.04.43 1.57.63Z\" fill=\"url(#alphabet-b)\"/><path d=\"m13.94 9.04-1.24.59c-.2.1-.39.31-.58.37H9V8.37h4.99l.01.02-.06.65Z\" fill=\"#108CED\"/><path d=\"M13.94 9.04c-.03.74-.2 1.43-.5 2.08-.3.66-.73 1.23-1.27 1.7a6.28 6.28 0 0 0-1.12-1.27c.47-.4.8-.9 1-1.5.01-.05 0-.04.04-.11.19-.06.42-.22.61-.31l1.24-.59Z\" fill=\"url(#alphabet-c)\"/><path d=\"M5.88 10.1a3.3 3.3 0 0 0 1.15 1.56 20.02 20.02 0 0 0-1.09 1.3 4.96 4.96 0 0 1-1.66-2.31c.54-.17 1.07-.35 1.6-.55Z\" fill=\"url(#alphabet-d)\"/><path d=\"m11.05 11.55.36.36c.28.28.53.59.76.92a4.82 4.82 0 0 1-3.9 1.12 4.89 4.89 0 0 1-2.33-.98l.3-.37c.34-.42.6-.73.8-.94a3.34 3.34 0 0 0 3.06.44c.35-.13.67-.32.95-.55Z\" fill=\"url(#alphabet-e)\"/><defs><linearGradient id=\"alphabet-a\" x1=\"7.72\" y1=\"5.99\" x2=\"6.56\" y2=\"8.2\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#F71603\"/><stop offset=\".47\" stop-color=\"#FA6702\"/><stop offset=\"1\" stop-color=\"#FFA001\"/><\/linearGradient><linearGradient id=\"alphabet-b\" x1=\"5.44\" y1=\"7.65\" x2=\"4.95\" y2=\"10.65\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#FFA001\"/><stop offset=\".99\" stop-color=\"#FBCC07\"/><\/linearGradient><linearGradient id=\"alphabet-c\" x1=\"11.59\" y1=\"11.92\" x2=\"12.43\" y2=\"9.84\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#03B58F\"/><stop offset=\"1\" stop-color=\"#108CED\"/><\/linearGradient><linearGradient id=\"alphabet-d\" x1=\"4.72\" y1=\"10.66\" x2=\"5.66\" y2=\"12.96\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#FBC205\"/><stop offset=\"1\" stop-color=\"#00BC43\"/><\/linearGradient><linearGradient id=\"alphabet-e\" x1=\"9.19\" y1=\"12.99\" x2=\"11.96\" y2=\"12.32\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#00BC43\"/><stop offset=\"1\" stop-color=\"#03B58F\"/><\/linearGradient><\/defs><\/svg>",
@@ -6046,8 +6052,8 @@ function renderValueTile(){
    resta contato in All). Le altre restano sempre, anche vuote. */
 function dayTabs(positions){
   const rv=(positions||[]).some(p=>p&&!isClosed(p)&&!isDeposit(p)&&normPlatform(p.platform)==='Revolut');
-  return [{k:'all',l:'All',s:''}].concat(PLATFORMS.filter(p=>p.k!=='Revolut'||rv)
-    .map(p=>({k:p.k,l:p.k.split(' ')[0],s:p.s})));
+  return [{k:'all',l:'All',s:'',logo:''}].concat(PLATFORMS.filter(p=>p.k!=='Revolut'||rv)
+    .map(p=>({k:p.k,l:p.k.split(' ')[0],s:p.s,logo:p.logo})));
 }
 /* Lo stato delle borse di adesso, per l'interfaccia (vedi exchangeStatus) */
 const marketsNow=list=>exchangeStatus(list,Date.now(),S.lastUpdate);
@@ -6063,7 +6069,7 @@ function renderDayTile(){
     bar.className='dp-tabs'+(tabs.length>4?' n5':''); /* n5: schede più strette, vedi il CSS */
     bar.innerHTML=tabs.map((t,i)=>
       '<button type="button" role="tab" id="dpTab'+i+'" data-pf="'+esc(t.k)+'" aria-controls="dayPanel" aria-selected="false" tabindex="-1">'+
-      (t.s?'<span aria-hidden="true">'+t.s+'</span> ':'')+esc(t.l)+'</button>').join('');
+      (t.s?'<span aria-hidden="true">'+platMarkHTML(t)+'</span> ':'')+esc(t.l)+'</button>').join('');
   }
   $$('#dayTabs [role="tab"]').forEach(b=>{
     const on=b.getAttribute('data-pf')===cur;
@@ -7869,8 +7875,8 @@ function normFactor(f){ f=(f||'').trim(); return FACTORS.indexOf(f)>-1?f:'Nessun
 const PLATFORMS=[
   {k:'Fineco',s:'🔵'},
   {k:'Directa',s:'🟠'},
-  {k:'Scalable Capital',s:'🟢'},
-  {k:'Revolut',s:'🟣'}
+  {k:'Scalable Capital',s:'🟢',logo:'scalable-capital'},
+  {k:'Revolut',s:'🟣',logo:'revolut'}
 ];
 const PF_NONE='-'; /* valore del filtro per i titoli senza piattaforma */
 function normPlatform(v){
@@ -7883,6 +7889,15 @@ function normPlatform(v){
 }
 const platformOf=v=>PLATFORMS.filter(x=>x.k===normPlatform(v))[0]||null;
 const platformLabel=v=>{ const pf=platformOf(v); return pf?pf.s+' '+pf.k:''; };
+/* Il segno della piattaforma in HTML: il logo, se c'è, altrimenti il pallino
+   (Fineco, Directa e la versione senza loghi). Nei menu a tendina nativi
+   un'immagine non si può mettere: lì resta platformLabel. */
+function platMarkHTML(pf){
+  const svg=pf&&pf.logo?PF_SVG[pf.logo]:'';
+  if(svg)return '<img class="pf-logo" alt="" src="'+esc('data:image/svg+xml,'+encodeURIComponent(svg))+'">';
+  return pf&&pf.s?pf.s:'';
+}
+const platformHTML=v=>{ const pf=platformOf(v); return pf?platMarkHTML(pf)+' '+esc(pf.k):''; };
 /* Menu piattaforma, uguale sopra la tabella e nel riquadro Contributo: elenco
    fisso col numero di titoli di ognuna; "Senza piattaforma" compare solo
    finché c'è qualcosa da assegnare. Ritorna la scelta da tenere: "senza"
@@ -8153,9 +8168,9 @@ function renderContrib(){
      G/P sul capitale investito, variazione di oggi sul valore di ieri */
   const sum=f=>arr.reduce((a,p)=>a+num(p[f]),0), shown=sum(k);
   const base=day?sum('_value')-shown:sum('_cost'), shownPct=base>0?shown/base*100:0;
-  const pfLbl=UI.contribPlatform===PF_NONE?'⚪ No platform':platformLabel(UI.contribPlatform);
+  const pfLbl=UI.contribPlatform===PF_NONE?'⚪ No platform':platformHTML(UI.contribPlatform);
   $('#contribTot').innerHTML='<span class="l">'+(day?'Today\'s change':'Gain / Loss')+
-    ' · '+esc(pfLbl||'all platforms')+'</span>'+
+    ' · '+(pfLbl||'all platforms')+'</span>'+
     '<span class="v px mask '+(shown>=0?'up':'down')+'">'+(shown>=0?'+':'−')+money0(Math.abs(shown))+'</span>'+
     '<span class="p px '+(shown>=0?'up':'down')+'">'+pctv(shownPct)+'</span>';
   const win=arr.filter(p=>p[k]>0).length, lose=arr.filter(p=>p[k]<0).length, flat=arr.length-win-lose;
@@ -9245,7 +9260,7 @@ function openDrawer(id){
     ['Estimated annual income',p.yield?money(p._value*num(p.yield)/100):'—',1],
     ['TER / annual costs',p.ter!=null&&p.ter!==''?nf(num(p.ter),2)+'%':'—',0]
   ]).concat([
-    ['Platform',esc(platformLabel(p.platform)||'—'),0],
+    ['Platform',platformHTML(p.platform)||'—',0],
     ['Category',esc(p.cls||'—'),0],
     ['Sector',esc(p.sector||'—'),0],
     ['Country / Region',esc(p.country||'—'),0],
@@ -12935,8 +12950,8 @@ function renderWatchlist(){
     /* piattaforma e tier sotto il nome, solo se ci sono: nella watchlist
        aiutano a ricordare dove comprare e che ruolo avrà il titolo (nella
        tabella posizioni la piattaforma resta fuori dalle righe) */
-    const pf=platformLabel(w.platform), tr=normPTier(w.tier);
-    const tags=(pf?'<span class="badge sm" title="Platform">'+esc(pf)+'</span>':'')+
+    const pf=platformHTML(w.platform), tr=normPTier(w.tier);
+    const tags=(pf?'<span class="badge sm" title="Platform">'+pf+'</span>':'')+
       (tr?'<span class="badge sm" title="Tier: '+esc(tr)+'"><span class="bdot" style="background:'+
         PTIER_COLORS[tr]+'"></span>'+esc(tr)+'</span>':'')+
       /* aggiunto da Ideal portfolio con "Apply targets" */
