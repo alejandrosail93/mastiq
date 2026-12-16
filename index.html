@@ -6237,10 +6237,18 @@ function dailyNote(info){
       if(info.fuori.length)h+=nomi(info.fuori)+(info.fuori.length===1?' quota':' quotano')+
         ' anche fuori dagli orari di borsa: qui '+(info.fuori.length===1?'resta fermo':'restano fermi')+' al prezzo attuale.';
     }
-  }else if(info.coveragePct<70){
-    h='Calcolato sul <b>'+nf(info.coveragePct,0)+'%</b> del capitale'+
-      (info.miss.length?': mancano le chiusure giornaliere di '+nomi(info.miss):'')+
-      '. <span style="color:var(--gold)">Premi <b>Refresh prices</b> per completare.</span>';
+  }else{
+    /* i segnati da fetchDaily() (Yahoo non dà lo storico) si dicono sempre,
+       anche con una copertura alta, e premere Refresh prices non li aiuta:
+       l'invito è solo per gli altri, sotto il 70% come prima */
+    const segn=info.miss.filter(noDaily), altri=info.miss.filter(p=>!noDaily(p));
+    if(info.coveragePct<70){
+      h='Calcolato sul <b>'+nf(info.coveragePct,0)+'%</b> del capitale'+
+        (altri.length?': mancano le chiusure giornaliere di '+nomi(altri):'')+
+        (altri.length||!segn.length?'. <span style="color:var(--gold)">Premi <b>Refresh prices</b> per completare.</span>':'.')+' ';
+    }
+    if(segn.length)h+=nomi(segn)+': Yahoo non dà lo storico, quindi '+
+      (segn.length===1?'non entra':'non entrano')+' nel grafico. Controlla il ticker nella scheda del titolo.';
   }
   return h?'<div class="note" style="margin-top:10px">'+h.trim()+'</div>':'';
 }
@@ -6814,6 +6822,26 @@ const DKEY='pf_v2_dhist', DAILY_TTL=6*3600e3;
 let DHIST={};
 function loadDHist(){ try{ DHIST=JSON.parse(localStorage.getItem(DKEY))||{}; }catch(e){ DHIST={}; } }
 function saveDHist(){ try{ localStorage.setItem(DKEY,JSON.stringify(DHIST)); }catch(e){} }
+/* Ticker senza storico: Yahoo dà il prezzo ma non le chiusure giornaliere
+   (una barra sola, o nessuna). Lo dice solo l'errore 'nodata' di yDaily():
+   rete, 'offline' e 'symbol' non segnano nulla ('symbol' ha già il suo avviso
+   sul prezzo). Il segno sta nella voce di DHIST, {pts,at,nodata:1}: le
+   chiusure già scaricate restano, at aggiornato vale come per un successo
+   (niente nuova richiesta per 6 ore, salvo il refresh manuale), e un
+   successo sostituisce la voce e toglie il segno. Una posizione mai
+   scaricata, senza voce, non ha avviso. */
+function noDaily(p){
+  if(!p||!p.ticker||isDeposit(p))return false;
+  const c=DHIST[p.ticker]; return !!(c&&c.nodata);
+}
+function fetchDaily(t){
+  return yDaily(t).then(pts=>{ DHIST[t]={pts:pts,at:Date.now()}; },e=>{
+    if(e&&e.kind==='nodata'){
+      const c=DHIST[t];
+      DHIST[t]={pts:(c&&c.pts)||[],at:Date.now(),nodata:1};
+    }
+  });
+}
 /* Una richiesta per titolo in portafoglio, dentro il giro di refreshPrices():
    un titolo che non risponde resta senza dato (la mappa lo dice), senza
    avvisi e senza far fallire l'aggiornamento dei prezzi. */
@@ -6824,7 +6852,7 @@ function refreshDaily(force){
     const c=DHIST[t]; return !!force||!c||!(now-c.at<DAILY_TTL);
   });
   if(!list.length)return Promise.resolve();
-  return netQueue(list,t=>yDaily(t).then(pts=>{ DHIST[t]={pts:pts,at:Date.now()}; }))
+  return netQueue(list,fetchDaily)
     .then(()=>saveDHist(),()=>{});
 }
 /* Andamento dentro la giornata, a barre di 15 minuti: serve solo al grafico
@@ -6935,6 +6963,8 @@ function refreshPrices(silent,onlyPortfolio){
     let msg='Prices updated at '+fmtTime(S.lastUpdate);
     if(nSym)msg+=' · '+nSym+(nSym===1?' unknown symbol':' unknown symbols');
     if(ko)msg+=' · '+ko+' unreachable';
+    const nHist=activePositions().filter(noDaily).length;
+    if(nHist)msg+=' · '+nHist+' without history';
     if(!silent)toast(msg,bad.length?'':'ok');
   }).catch(()=>{
     refreshing=false; refreshSpin(false);
@@ -8288,7 +8318,8 @@ function renderTable(){
         '<td class="hide-sm"><span class="badge">'+esc(p.cls||'Uncategorized')+'</span></td>'+
         '<td class="num'+(dep?' mask':'')+'">'+qtyf(p._q)+'</td>'+
         '<td class="num hide-xs">'+(dep?dash:locCell(p._avg,p.currency))+'</td>'+
-        '<td class="num px">'+(dep?dash:locCell(num(p.price),p.currency)+(p._stale?' <span class="stale" title="'+esc(staleMsg(p))+'">●</span>':''))+'</td>'+
+        '<td class="num px">'+(dep?dash:locCell(num(p.price),p.currency)+(p._stale?' <span class="stale" title="'+esc(staleMsg(p))+'">●</span>'
+          :noDaily(p)?' <span class="stale" title="'+esc('no price history on Yahoo: check the ticker')+'">●</span>':''))+'</td>'+
         '<td class="num px mask"><b>'+money(p._value)+'</b></td>'+
         '<td class="num hide-xs">'+nf(p._w,1)+'%</td>'+
         '<td class="num px mask '+(up?'up':'down')+'"><b>'+(up?'+':'−')+money(Math.abs(p._pnl))+'</b>'+
@@ -9126,6 +9157,14 @@ function refreshOne(p){
     if(UI.drawerId===p.id)openDrawer(p.id);
     toast(r.stale?p.ticker+': service unreachable, showing the last known price'
                  :p.ticker+' updated to '+nf(r.price,2)+' '+(r.currency||''),r.stale?'err':'ok');
+    /* un ticker appena corretto, o segnato senza storico: le chiusure
+       giornaliere si chiedono qui, dopo il prezzo e senza ritardarne il
+       toast. Con uno storico sano non serve: ci pensa refreshPrices(). */
+    const t=p.ticker, c=DHIST[t];
+    if(!c||c.nodata||(c.pts||[]).length<2)fetchDaily(t).then(()=>{
+      saveDHist(); renderAll();
+      if(UI.drawerId===p.id)openDrawer(p.id);
+    });
   },e=>{
     done();
     p._stale=true; p._errKind=(e&&e.kind==='symbol')?'not_found':'network';
@@ -9289,6 +9328,12 @@ function openDrawer(id){
         (dep?(d.usesTx?'⇄ balance from '+d.txCount+(d.txCount===1?' transaction':' transactions'):'balance entered manually')
           :(d.usesTx?'⇄ derived from '+d.txCount+' transactions':'entered manually'))+
         ' · '+esc(String(p._w.toFixed(1)).replace('.',','))+'% of portfolio</div>'+
+      (noDaily(p)?'<div class="note warn" style="margin-bottom:14px">'+
+        '<b>No price history</b><br>Yahoo dà il prezzo di '+esc(p.ticker)+' ma non le chiusure giornaliere: '+
+        'il titolo resta fuori dal grafico a 1S e 1M e la variazione di oggi può essere sbagliata. '+
+        'Controlla il ticker: in modifica, «Find ticker» cerca le altre borse dall\'ISIN. '+
+        'Scegli una quotazione nella stessa valuta.'+
+        '<br><a href="'+yLookupURL(p.ticker)+'" target="_blank" rel="noopener">Check on Yahoo Finance</a></div>':'')+
       (p._stale?'<div class="note warn" style="margin-bottom:14px">'+
         '<b>Price not updated</b><br>'+esc(priceErrText(p))+
         (p._errKind==='not_found'&&p.ticker
