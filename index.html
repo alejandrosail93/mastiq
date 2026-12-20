@@ -1990,7 +1990,20 @@ html[data-theme="terra"] .maptbl select{background:var(--surface)}
   #pg-castello{padding-top:10px;padding-bottom:calc(68px + env(safe-area-inset-bottom))}
   .castle-frame{height:calc(100vh - 143px - env(safe-area-inset-bottom));
     height:calc(100dvh - 143px - env(safe-area-inset-bottom))}
-  .modal{max-width:none;border-radius:18px;max-height:92vh}
+  /* dvh: su Safari iOS vh conta anche le barre del browser, e il popup
+     sporgerebbe dall'area visibile */
+  .modal{max-width:none;border-radius:18px;max-height:92vh;max-height:92dvh}
+  /* il popup scorre solo in verticale: overflow-y:auto da solo rende
+     scorrevole anche l'asse X. Lo zoom a due dita resta. */
+  .modal .mb{overflow-x:hidden;touch-action:pan-y pinch-zoom}
+  /* con un popup, il drawer o il foglio aperti la pagina sotto sta ferma
+     (classe sc-lock, vedi syncScrollLock). Solo su <html>: ha già
+     overflow-x:hidden, quindi è lui a decidere lo scroll della finestra;
+     overflow:hidden anche sul body ne farebbe un contenitore di scroll a sé e
+     la barra in alto, sticky, sparirebbe a pagina scorsa. Solo qui: su desktop
+     togliere la barra di scorrimento sposterebbe il layout. */
+  .ov,.drawer,.sheet,.modal .mb,.dw-bd{overscroll-behavior:contain}
+  html.sc-lock{overflow:hidden;overscroll-behavior:none}
   .frow{grid-template-columns:1fr}
   .field input,.field select,.field textarea,.inp{font-size:16px}
   /* voci del menu dei temi alte almeno 44 px, per il tocco */
@@ -1998,6 +2011,10 @@ html[data-theme="terra"] .maptbl select{background:var(--surface)}
   .hide-xs{display:none!important}
   .alloc{gap:16px}
   .txadd,.txadd.dep,.txadd.fx{grid-template-columns:1fr 1fr;gap:9px}
+  /* sotto i 16 px Safari su iPhone ingrandisce la pagina quando si tocca un campo */
+  .txadd .field input,.txadd .field select{font-size:16px}
+  /* un importo molto lungo va a capo invece di spingere matita e × fuori dal popup */
+  .txr .am{min-width:0;overflow-wrap:anywhere}
   .txadd button{grid-column:span 2}
   .txadd.fx #txFxF{grid-column:auto}
   .txadd.fx button{justify-self:stretch}
@@ -2045,6 +2062,21 @@ html[data-theme="terra"] .maptbl select{background:var(--surface)}
   #pg-ideale #idFactors,#pg-ideale #idPlatforms,#pg-ideale #idThemes{order:3}
 }
 @media(max-width:560px){
+  /* Scheda posizione, righe delle transazioni: in una riga sola al dettaglio
+     restavano 20-50 px e il testo finiva sotto l'importo. Sopra tipo e
+     importo, sotto dettaglio, matita e ×. L'importo occupa anche le colonne
+     dei pulsanti, così non toglie spazio al dettaglio. */
+  #txList .txr{display:grid;grid-template-columns:30px minmax(min-content,1fr) auto 28px 28px;
+    grid-template-areas:"ty d1 am am am" "ty d2 d2 ed del";gap:2px 8px}
+  #txList .tx-m{display:contents}
+  #txList .ty{grid-area:ty}
+  #txList .d1{grid-area:d1}
+  #txList .d2{grid-area:d2}
+  /* "Reverse split 1-for-10": scende intero, si spezza solo se è più largo della colonna */
+  #txList .sl{display:inline-block;max-width:100%;white-space:normal}
+  #txList .am{grid-area:am}
+  #txList [data-txedit]{grid-area:ed}
+  #txList [data-txdel]{grid-area:del;margin-left:0}
   /* Ribilanciamento: con "By tier" i tre pulsanti della modalità non stanno
      accanto a "Expand all": vanno su una riga loro, a tutta larghezza */
   #pg-ribilanciamento .card-hd .right{flex-wrap:wrap}
@@ -16975,6 +17007,14 @@ function renderCastle(){
 }
 /* chiudere la scheda posizione chiude anche la modifica di una transazione */
 function closeAll(){ $$('.ov').forEach(o=>o.classList.remove('on')); UI.txEditId=null; }
+/* Su telefono e tablet, con un popup, il drawer o il foglio "More" aperti, la
+   pagina sotto non scorre: classe sc-lock su <html>, con le regole solo sotto
+   i 980 px. Guarda chi è acceso adesso, così con due aperti vale finché non si
+   chiude anche l'ultimo. La chiama l'osservatore delle classi in wire(): chi
+   apre e chiude un popup non deve saperne niente. */
+function syncScrollLock(){
+  document.documentElement.classList.toggle('sc-lock',!!document.querySelector('.ov.on,.drawer.on,.sheet.on'));
+}
 function renderAll(){
   enrich();
   renderKpis();
@@ -17194,6 +17234,10 @@ function wire(){
   $$('[data-close]').forEach(b=>b.addEventListener('click',closeAll));
   $$('.ov').forEach(o=>o.addEventListener('click',e=>{ if(e.target===o)closeAll(); }));
   $('#drawerOv').addEventListener('click',closeDrawer);
+  /* --- pagina sotto ferma mentre uno di questi è aperto --- */
+  const lockObs=new MutationObserver(()=>syncScrollLock());
+  document.querySelectorAll('.ov,.drawer,.sheet').forEach(o=>lockObs.observe(o,{attributes:true,attributeFilter:['class']}));
+  syncScrollLock();
 
   /* --- esposizione --- */
   $$('#expoTabs button').forEach(b=>b.addEventListener('click',()=>{
