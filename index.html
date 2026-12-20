@@ -797,6 +797,8 @@ tbody tr:last-child td{border-bottom:0}
   max-width:190px}
 .tk-tx .t2{font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   max-width:190px}
+/* un conto vincolato: la scadenza va a capo, non si taglia */
+.tk-tx .t2.lk{white-space:normal}
 .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:8px;
   font-size:11.5px;font-weight:650;background:var(--surface-3);color:var(--ink-soft);white-space:nowrap}
 .badge.a{background:var(--accent-soft);color:var(--accent-ink)}
@@ -853,6 +855,10 @@ html[data-theme="terra"] .field textarea,html[data-theme="terra"] .inp{backgroun
 .bdet tr.btot td{font-weight:650;border-top:1px solid var(--line)}
 .frow3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .field .hint.bad{color:var(--warn)}
+/* scadenza di un conto vincolato: si legge, non si scrive */
+.lock-info{font-weight:650;line-height:1.45;padding:10px 0}
+.lock-info.none{color:var(--muted);font-weight:500}
+.lock-info.warn{color:var(--warn)}
 /* logo nella scheda: anteprima accanto al nome, tre pulsanti sotto */
 .logo-prev{flex:none;display:grid;place-items:center}
 .logo-act{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
@@ -951,6 +957,11 @@ body.on-castle{padding-bottom:0}
   display:flex;align-items:center;gap:9px;animation:tin .2s ease}
 .toast.ok{border-color:var(--up);color:var(--up)}
 .toast.err{border-color:var(--down);color:var(--down)}
+.toast.warn{border-color:var(--warn);color:var(--warn)}
+/* temi chiari: l'ocra su --surface-3 si ferma a 2,2-2,7:1, e qui c'è una data
+   da leggere: il colore resta sul bordo */
+html[data-theme="light"] .toast.warn,html[data-theme="glass-light"] .toast.warn,
+html[data-theme="terra"] .toast.warn{color:var(--ink)}
 /* Martin pescatore: turchese e arancio su --surface-3 restano sotto 4,5:1
    (3,8 e 4,0), su --surface-2 ci arrivano */
 html[data-theme="martin"] .toast{background:var(--surface-2)}
@@ -3400,6 +3411,20 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
           <input id="fRate" type="text" inputmode="decimal" placeholder="e.g. 3">
           <div class="hint">Facoltativo: serve solo alla stima della rendita annua.</div></div>
       </div>
+      <div id="pfLock" style="display:none">
+        <div class="frow">
+          <div class="field"><label>Account type</label><select id="fLockOn">
+            <option value="">Flexible</option><option value="1">Fixed-term</option></select></div>
+          <div class="field" id="pfLockMonths" style="display:none"><label>Term</label><select id="fLockMonths">
+            <option value="">Choose…</option><option value="4">4 months</option><option value="6">6 months</option>
+            <option value="12">12 months</option><option value="24">24 months</option></select></div>
+        </div>
+        <div class="frow" id="pfLockDates" style="display:none">
+          <div class="field"><label>Term start</label><input id="fLockStart" type="date">
+            <div class="hint">Il vincolo vale dalla data di inizio; per rinnovarlo cambia Term start e Term.</div></div>
+          <div class="field"><label>Maturity</label><div class="lock-info none" id="fLockInfo" aria-live="polite">—</div></div>
+        </div>
+      </div>
       <div class="frow">
         <div class="field"><label>Held since</label><input id="fDateAdded" type="date">
           <div class="hint" id="fDateAddedHint">Da quando possiedi il titolo: lo storico ricostruito parte da qui.</div></div>
@@ -5081,6 +5106,108 @@ function fixDeposit(p){
   if(p._stale||p._errKind){ delete p._stale; delete p._errKind; changed=true; }
   return changed;
 }
+/* ---------- conto vincolato ----------
+   Un conto deposito con lockMonths (una delle durate di LOCK_TERMS) e lockStart
+   (data ISO) è vincolato fino alla scadenza. Senza quei campi, o se non sono
+   validi, è libero (Flexible): i dati non si toccano. Un conto è un solo
+   vincolo; il rinnovo è un nuovo lockStart. Tutte funzioni pure. */
+const LOCK_TERMS=[4,6,12,24];
+/* [anno, mese 0-11, giorno] di una data ISO che esiste davvero, se no null */
+function isoYMD(iso){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso==null?'':iso)); if(!m)return null;
+  const y=+m[1], mo=+m[2]-1, d=+m[3], t=new Date(Date.UTC(y,mo,d));
+  return t.getUTCFullYear()===y&&t.getUTCMonth()===mo&&t.getUTCDate()===d?[y,mo,d]:null;
+}
+/* n mesi dopo, in UTC: se il giorno non c'è nel mese d'arrivo vale l'ultimo
+   (31/10 + 4 mesi = 28/02, o 29/02 negli anni bisestili) */
+function addMonthsISO(iso,n){
+  const a=isoYMD(iso); if(!a)return null;
+  const last=new Date(Date.UTC(a[0],a[1]+n+1,0)).getUTCDate();
+  return new Date(Date.UTC(a[0],a[1]+n,Math.min(a[2],last))).toISOString().slice(0,10);
+}
+/* Giorni di calendario da a a b (negativi se b è prima); null se una data
+   non è valida. In UTC, così il cambio dell'ora legale non conta. */
+function daysBetweenISO(a,b){
+  const x=isoYMD(a), y=isoYMD(b); if(!x||!y)return null;
+  return Math.round((Date.UTC(y[0],y[1],y[2])-Date.UTC(x[0],x[1],x[2]))/86400000);
+}
+/* {months,start,maturity} da due valori grezzi (posizione salvata o testo del
+   form), null se la durata non è fra le quattro o la data non esiste */
+function lockTerm(months,start){
+  const m=String(months==null?'':months).trim(), n=/^\d+$/.test(m)?+m:0;
+  const s=String(start==null?'':start).trim();
+  if(LOCK_TERMS.indexOf(n)<0||!isoYMD(s))return null;
+  return {months:n,start:s,maturity:addMonthsISO(s,n)};
+}
+/* Il vincolo di una posizione a una certa data (oggi se manca): active, due
+   (scade quel giorno) o matured. null se non è un conto o non è vincolato. */
+function lockInfo(p,today){
+  if(!isDeposit(p))return null;
+  const k=lockTerm(p.lockMonths,p.lockStart); if(!k)return null;
+  const n=daysBetweenISO(today||todayISO(),k.maturity); if(n==null)return null;
+  return Object.assign(k,{daysLeft:n,state:n>0?'active':n===0?'due':'matured'});
+}
+/* Come si dice un vincolo nella scheda, in tabella e nel drawer. Puri e senza
+   dati dell'utente: solo numeri e date già controllati da lockTerm. */
+const nDays=n=>n+(n===1?' day':' days');
+function lockFormText(i){
+  const d=fmtDate(i.maturity);
+  return i.state==='active'?'Matures on '+d+' · '+nDays(i.daysLeft)+' left'
+    :i.state==='due'?'Matures today ('+d+')':'Matured on '+d;
+}
+function lockRowText(i){
+  const d=fmtDate(i.maturity);
+  return 'Fixed-term · '+(i.state==='matured'?'matured '+d
+    :i.months+' months · '+(i.state==='due'?'matures today':'until '+d));
+}
+function lockCardText(i){
+  return fmtDate(i.maturity)+' · '+(i.state==='active'?'in '+nDays(i.daysLeft)
+    :i.state==='due'?'matures today':'matured '+nDays(-i.daysLeft)+' ago');
+}
+function lockLeftText(i){
+  return i.state==='active'?nDays(i.daysLeft):i.state==='due'?'Matures today':'Matured '+nDays(-i.daysLeft)+' ago';
+}
+/* Interessi lordi stimati a scadenza: semplici, sul capitale versato (p._cost)
+   e non sul saldo, che contiene già gli interessi registrati. Solo
+   informativa; null senza capitale o senza un tasso numerico. */
+function lockEstimate(capital,ratePct,months){
+  const c=num(capital), r=String(ratePct==null?'':ratePct).trim();
+  if(!(c>0)||!/\d/.test(r))return null;
+  return c*num(r)/100*months/12;
+}
+/* L'avviso per un prelievo a vincolo in corso (inizio ≤ data < scadenza), o
+   null. lockLike è {lockMonths,lockStart}: la posizione o i valori del form.
+   Non controlla il tipo: si chiama solo per un conto. Avvisa, non blocca. */
+function lockWithdrawWarn(lockLike,t){
+  const k=lockLike?lockTerm(lockLike.lockMonths,lockLike.lockStart):null;
+  if(!k||!t||t.type!=='sell')return null;
+  const d=String(t.date||'').slice(0,10);
+  if(!isoYMD(d)||d<k.start||d>=k.maturity)return null;
+  return 'Prelievo prima della scadenza: il conto è vincolato fino al '+fmtDate(k.maturity)+
+    '. Il movimento è registrato lo stesso.';
+}
+/* I conti vincolati ancora con un saldo, dal più scaduto al più lontano */
+function lockedActive(positions,today){
+  return (positions||[]).filter(isHeld).map(p=>({p:p,info:lockInfo(p,today)})).filter(x=>x.info)
+    .sort((a,b)=>a.info.daysLeft-b.info.daysLeft);
+}
+/* Segnali per Salute, nel formato di healthSignals: uno per ogni conto scaduto
+   o che scade entro LOCK_SOON giorni (compresi) */
+const LOCK_SOON=30;
+function lockSignals(positions,today){
+  return lockedActive(positions,today).filter(x=>x.info.daysLeft<=LOCK_SOON).map(({p,info})=>{
+    const nm='<b>'+esc(tkLabel(p))+'</b> ', on=fmtDate(info.maturity), fare=': register the interest, withdraw or renew.';
+    return ['warn','!',nm+(info.state==='matured'?'matured on '+on+fare
+      :info.state==='due'?'matures today ('+on+')'+fare
+      :'matures in '+nDays(info.daysLeft)+' ('+on+').')];
+  });
+}
+/* Per la card in home: il conto prioritario (prima gli scaduti, poi la
+   scadenza più vicina), il suo stato e quanti altri vincolati ci sono */
+function lockCardData(positions,today){
+  const l=lockedActive(positions,today); if(!l.length)return null;
+  return {p:l[0].p,info:l[0].info,state:l[0].info.state,others:l.length-1};
+}
 /* Riepilogo economico di una posizione chiusa, in valuta di base. */
 function closedSummary(p){
   const tx=(p.tx||[]).slice().sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -5720,12 +5847,13 @@ window.addEventListener('resize',()=>{ clearTimeout(rzT); rzT=setTimeout(()=>ren
 /* ==========================================================================
    7. UI: toast, tema, privacy, modali
    ========================================================================== */
+/* kind: ok, err o warn. Un warn resta di più: ha una data da leggere. */
 function toast(msg,kind){
   const el=document.createElement('div');
   el.className='toast'+(kind?' '+kind:''); el.textContent=msg;
   $('#toasts').appendChild(el);
   setTimeout(()=>{ el.style.transition='opacity .25s,transform .25s'; el.style.opacity='0';
-    el.style.transform='translateY(8px)'; setTimeout(()=>el.remove(),260); },2600);
+    el.style.transform='translateY(8px)'; setTimeout(()=>el.remove(),260); },kind==='warn'?5000:2600);
 }
 /* Temi: valore in S.settings.theme, nome nel menu, scuro o chiaro (luna o
    sole sul pulsante). Un valore che non è in elenco vale come il tema scuro,
@@ -5888,6 +6016,10 @@ function buildNav(){
     const b=e.target.closest('[data-nav]'); if(!b)return;
     go(b.getAttribute('data-nav'));
     $('#sheet').classList.remove('on'); $('#sheetOv').classList.remove('on');
+  });
+  /* card che apre la scheda di una posizione (la scadenza di un conto) */
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('[data-open]'); if(b)openDrawer(b.getAttribute('data-open'));
   });
   $('#tabMore').addEventListener('click',()=>{ $('#sheet').classList.add('on'); $('#sheetOv').classList.add('on'); });
   $('#sheetOv').addEventListener('click',()=>{ $('#sheet').classList.remove('on'); $('#sheetOv').classList.remove('on'); });
@@ -6430,11 +6562,12 @@ function renderKpis(){
    9a. DA SAPERE OGGI — tre card fra le KPI e l'Allocazione: prossimi
    dividendi, obiettivo più vicino, segnale principale della Salute. Si
    cliccano e portano alla pagina (data-nav). In privacy si oscurano gli
-   importi, le percentuali restano.
+   importi, le percentuali restano. Con un conto vincolato ce n'è una quarta,
+   su tutta la riga: la prossima scadenza, che apre il drawer (data-open).
    -------------------------------------------------------------------------- */
 const LIV_COL={bad:'var(--down)',warn:'var(--warn)',ok:'var(--up)'};
 function todayCard(nav,icon,col,body,extra){
-  return '<button type="button" class="kpi tcard" data-nav="'+nav+'"'+(extra||'')+'>'+body+
+  return '<button type="button" class="kpi tcard"'+(nav?' data-nav="'+nav+'"':'')+(extra||'')+'>'+body+
     '<span class="tic" style="color:'+col+'">'+ic(icon,15)+'</span></button>';
 }
 function renderToday(){
@@ -6496,7 +6629,20 @@ function renderToday(){
 
   host.innerHTML=todayCard('dividendi','coins','var(--gold)',div)+
     todayCard('obiettivi','target','var(--accent-ink)',goal)+
-    todayCard('salute','heart',col,sig,top?' style="box-shadow:inset 3px 0 0 '+col+'"':'');
+    todayCard('salute','heart',col,sig,top?' style="box-shadow:inset 3px 0 0 '+col+'"':'')+
+    lockCard();
+}
+/* 4. la scadenza del conto vincolato che viene prima (o già scaduto); vuota
+   senza conti vincolati, così la home resta com'era */
+function lockCard(){
+  const k=lockCardData(activePositions()); if(!k)return '';
+  const col=k.info.daysLeft<=LOCK_SOON?'var(--warn)':'var(--accent-ink)';
+  return todayCard('','clock',col,
+    '<span class="l">'+(k.state==='matured'?'Matured':'Next maturity')+'</span>'+
+    '<span class="tname">'+esc(tkLabel(k.p))+'</span>'+
+    '<span class="s">'+lockCardText(k.info)+' · <span class="mask">'+money(k.p._value)+'</span>'+
+      (k.others?' · +'+k.others+' more':'')+'</span>',
+    ' data-open="'+esc(k.p.id)+'" style="grid-column:1/-1;box-shadow:inset 3px 0 0 '+col+'"');
 }
 
 /* ==========================================================================
@@ -8308,13 +8454,14 @@ function renderTable(){
       const a=ACT[p._action]||ACT.Ok;
       /* un conto deposito: il nome al posto del ticker, il saldo come
          quantità (è denaro: mascherato), niente prezzi */
-      const dep=isDeposit(p), dash='<span class="cellsub">—</span>';
+      const dep=isDeposit(p), dash='<span class="cellsub">—</span>', lk=lockInfo(p);
       return '<tr class="clk" data-id="'+esc(p.id)+'">'+
         '<td><div class="tk">'+avatarHTML(p)+
           '<div class="tk-tx"><div class="t1"'+(!dep&&normAlias(p.alias)&&p.ticker&&normAlias(p.alias)!==p.ticker?' title="'+esc(p.ticker)+'"':'')+'>'+
             esc(dep?tkLabel(p):(normAlias(p.alias)||p.ticker||'—'))+(p._usesTx?' <span class="cellsub" title="'+
             (dep?'balance derived from transactions':'quantity and average cost derived from transactions')+'">⇄</span>':'')+'</div>'+
-          '<div class="t2">'+esc(dep?'Deposit account':(p.name||p.cls||''))+'</div></div></div></td>'+
+          '<div class="t2'+(lk?' lk"'+(lk.state==='active'?'':' style="color:var(--warn)"'):'"')+'>'+
+            esc(lk?lockRowText(lk):dep?'Deposit account':(p.name||p.cls||''))+'</div></div></div></td>'+
         '<td class="hide-sm"><span class="badge">'+esc(p.cls||'Uncategorized')+'</span></td>'+
         '<td class="num'+(dep?' mask':'')+'">'+qtyf(p._q)+'</td>'+
         '<td class="num hide-xs">'+(dep?dash:locCell(p._avg,p.currency))+'</td>'+
@@ -8689,9 +8836,10 @@ function isinFind(pre){
    p.kind. UI.posKind è quello della scheda aperta: '' titolo, 'deposit'. */
 /* Quali campi della scheda valgono per un tipo (true = da mostrare). Pura.
    Un conto non ha ticker, ISIN, logo, categoria (è sempre Cash), prezzi,
-   rendimenti, fattore, rischio né composizione; ha il tasso annuo. */
+   rendimenti, fattore, rischio né composizione; ha il tasso annuo e il
+   vincolo. */
 const POS_SECURITY_ONLY=['ticker','isin','alias','logo','cls','price','avg','risk','yield','ter','factor','divMonths','comp','rules'];
-const POS_DEPOSIT_ONLY=['rate'];
+const POS_DEPOSIT_ONLY=['rate','lock'];
 const POS_COMMON=['name','qty','currency','dateAdded','sector','country','tier','emergency','target','platform','note'];
 function posFormFields(kind){
   const dep=kind==='deposit', out={};
@@ -8705,7 +8853,7 @@ function posFormFields(kind){
 const POS_FIELD_IDS={ticker:['pfTickerRow'],isin:['pfTickerRow','isinResults'],alias:['pfAlias'],
   logo:['fLogoPrev','pfLogoAct','pfLogoHint'],cls:['pfCls'],price:['pfPrice'],avg:['pfAvg'],
   risk:['pfRisk'],yield:['pfYieldRow'],ter:['pfYieldRow'],factor:['pfFactor'],
-  divMonths:['pfDivMonths'],rate:['pfRate'],rules:['fRules']};
+  divMonths:['pfDivMonths'],rate:['pfRate'],lock:['pfLock'],rules:['fRules']};
 /* Valori iniziali di un conto nuovo, per id del campo: si possono cambiare
    (un conto che non è il fondo emergenza: settore Cash, flag vuoto). */
 const DEPOSIT_DEFAULTS={Sector:'Emergency fund',Tier:'Cash',Emergency:'1',Cur:'EUR'};
@@ -8723,12 +8871,23 @@ const TX_NOTE={'':'Se registri le transazioni, <b>quantità e prezzo di carico</
   'inserito nella scheda Details, che al primo movimento diventa il versamento iniziale.'};
 /* Un conto deposito dalla scheda. Pura: o sono i campi descrittivi
    (descFromForm), rate il testo del tasso. Ritorna i campi da salvare, già
-   riportati ai valori fissi del conto, o {err} se manca il nome. */
-function depositFromForm(o,rate){
+   riportati ai valori fissi del conto, o {err,at} se manca il nome (at è il
+   campo da correggere). lock è null
+   per un conto libero (il risultato non ha lockMonths né lockStart: chi salva
+   li toglie dalla posizione) o {months,start}, il testo del form, per uno
+   vincolato: durata e data sono obbligatorie. */
+function depositFromForm(o,rate,lock){
   const name=String(o&&o.name||'').trim();
-  if(!name)return {err:'Give the deposit account a name, e.g. "Savings account"'};
+  if(!name)return {err:'Give the deposit account a name, e.g. "Savings account"',at:'fName'};
   const r=String(rate==null?'':rate).trim();
   const p=Object.assign({},o,{name:name,kind:'deposit',rate:r===''?null:num(r)});
+  delete p.lockMonths; delete p.lockStart;
+  if(lock){
+    if(!lockTerm(lock.months,'2000-01-01'))return {err:'Choose the term: 4, 6, 12 or 24 months',at:'fLockMonths'};
+    const k=lockTerm(lock.months,lock.start);
+    if(!k)return {err:'Enter the term start date',at:'fLockStart'};
+    p.lockMonths=k.months; p.lockStart=k.start;
+  }
   fixDeposit(p);
   return p;
 }
@@ -8744,6 +8903,37 @@ function depositTx(type,date,amount,id){
   if(type!=='buy'&&type!=='sell')return {err:'Transaction type not allowed for a deposit account'};
   if(!(a>0))return {err:'Enter an amount greater than zero'};
   return {id:id,type:type,date:date,qty:a,price:1,fee:0};
+}
+/* Il vincolo scritto nella scheda: null se è un titolo o un conto libero, se
+   no {months,start} come testo, anche incompleto (lo controlla depositFromForm) */
+function lockFromForm(){
+  return UI.posKind==='deposit'&&$('#fLockOn').value
+    ?{months:$('#fLockMonths').value,start:$('#fLockStart').value}:null;
+}
+/* Il vincolo di p nella scheda; senza, o con dati non validi, conto libero */
+function lockToForm(p){
+  const i=lockInfo(p);
+  $('#fLockOn').value=i?'1':''; $('#fLockMonths').value=i?String(i.months):''; $('#fLockStart').value=i?i.start:'';
+  syncLock();
+}
+/* Durata e inizio solo per un vincolato; la scadenza segue quello che si scrive */
+function syncLock(){
+  const on=!!$('#fLockOn').value, l=lockFromForm(), el=$('#fLockInfo');
+  $('#pfLockMonths').style.display=$('#pfLockDates').style.display=on?'':'none';
+  const i=l?lockInfo({kind:'deposit',lockMonths:l.months,lockStart:l.start}):null;
+  el.textContent=i?lockFormText(i):'—';
+  el.className='lock-info'+(!i?' none':i.state==='active'?'':' warn');
+}
+/* Da libero a vincolato: l'inizio, se è vuoto, è "Held since" o oggi */
+function setLockOn(){
+  if($('#fLockOn').value&&!$('#fLockStart').value)$('#fLockStart').value=$('#fDateAdded').value||todayISO();
+  syncLock();
+}
+/* Un prelievo a vincolo in corso: avvisa, il movimento resta registrato. Vale
+   il vincolo scritto nella scheda, che può non essere ancora salvato. */
+function warnEarlyWithdraw(t){
+  const l=lockFromForm(), w=l?lockWithdrawWarn({lockMonths:l.months,lockStart:l.start},t):null;
+  if(w)toast(w,'warn');
 }
 /* La scheda secondo UI.posKind: campi, etichette, testi e movimenti. */
 function applyPosKind(){
@@ -8838,6 +9028,7 @@ function openPos(id){
   $('#fAvg').value=fnum(p&&p.avg!=null?p.avg:'');
   $('#fPrice').value=fnum(p&&p.price!=null?p.price:'');
   $('#fRate').value=fnum(p&&p.rate!=null?p.rate:'');
+  lockToForm(p);
   $('#fId').value=p?p.id:'';
   $('#posDelete').style.display=p?'':'none';
   $('#txDate').value=todayISO();
@@ -8964,7 +9155,7 @@ function addTx(){
     }
     UI.editTx.push(t);
     $('#txPrice').value='';
-    renderTxList();
+    renderTxList(); warnEarlyWithdraw(t);
     return;
   }
   UI.editTx.push(t);
@@ -9014,6 +9205,7 @@ function saveTxEdit(){
   if(!('fx' in nu)&&(nu.type==='fee'||nu.type==='split'||$('#txFxF').style.display!=='none'))delete t.fx;
   UI.editTx[i]=t;
   cancelTxEdit();   /* chiude la modifica: form svuotato come dopo addTx */
+  warnEarlyWithdraw(t);
 }
 /* Chiude la modifica senza toccare la riga: form svuotato come dopo addTx
    (tipo e data restano), ＋ al posto di ✓. */
@@ -9036,8 +9228,8 @@ function savePos(){
   if(UI.txEditId){ toast('Confirm or cancel the edit first','err'); setPosTab('tx'); $('#txAdd').focus(); return; }
   const dep=UI.posKind==='deposit';
   if(dep){
-    const chk=depositFromForm(descFromForm('f'),$('#fRate').value);
-    if(chk.err){ toast(chk.err,'err'); setPosTab('det'); $('#fName').focus(); return; }
+    const chk=depositFromForm(descFromForm('f'),$('#fRate').value,lockFromForm());
+    if(chk.err){ toast(chk.err,'err'); setPosTab('det'); $('#'+chk.at).focus(); return; }
   }else{
     tickerToIsin('f');
     const t=$('#fTicker').value.trim(), n=$('#fName').value.trim(), isin=normIsin($('#fIsin').value);
@@ -9065,8 +9257,13 @@ function savePos(){
   else if(isNew)p.dateAdded=todayISO();
   else delete p.dateAdded;
   p.tx=UI.editTx.slice();
-  /* un conto: kind, tasso e valori fissi prima di derive(), che ne dipende */
-  if(dep)Object.assign(p,depositFromForm(p,$('#fRate').value));
+  /* un conto: kind, tasso, vincolo e valori fissi prima di derive(), che ne
+     dipende. Tornato libero, i campi del vincolo spariscono dalla posizione */
+  if(dep){
+    const c=depositFromForm(p,$('#fRate').value,lockFromForm());
+    delete p.lockMonths; delete p.lockStart;
+    Object.assign(p,c);
+  }
   if(p.tx.length){ const d=derive(p); p.qty=d.qty; p.avg=d.avg; }
   else { p.qty=num($('#fQty').value); p.avg=num($('#fAvg').value); }
   if(dep)fixDeposit(p);
@@ -9260,6 +9457,7 @@ function openDrawer(id){
   const a=ACT[p._action]||ACT.Ok;
   const rv=dep?null:rotView(p);
   const hasRate=p.rate!=null&&p.rate!=='', rate=num(p.rate), interest=d.interest*fxRate(p.currency);
+  const lk=lockInfo(p), est=lk?lockEstimate(p._cost,p.rate,lk.months):null;
   /* un conto: saldo, capitale versato e interessi netti (saldo = versato +
      interessi), il tasso e la rendita che ne viene; niente prezzi */
   const depStats=[
@@ -9269,6 +9467,12 @@ function openDrawer(id){
     ['Portfolio weight',nf(p._w,1)+'%',0],
     ['Gross annual rate',hasRate?nf(rate,2)+'%':'—',0],
     ['Estimated annual income',hasRate?money(p._value*rate/100):'—',1],
+    lk?['Term',lk.months+' months',0]:null,
+    lk?['Term start',fmtDate(lk.start),0]:null,
+    lk?['Maturity',fmtDate(lk.maturity),0]:null,
+    lk?['Time left',lk.state==='active'?lockLeftText(lk):'<span style="color:var(--warn)">'+lockLeftText(lk)+'</span>',0]:null,
+    lk?['Estimated interest at maturity (gross)',est==null?'—':'<span class="mask">'+money(est)+'</span>'+
+      '<span class="cellsub" style="display:block;white-space:normal">stima semplice, senza ritenuta né bollo</span>',0]:null,
     Math.abs(p._realized)>=.005?['Realized P&L',(p._realized>=0?'+':'−')+money(Math.abs(p._realized)),1,p._realized>=0?'up':'down']:null,
     ['Emergency fund',p.emergency?'Yes':'No',0]
   ];
@@ -9311,7 +9515,7 @@ function openDrawer(id){
       '<div style="flex:1;min-width:0">'+
         '<div style="font-size:16.5px;font-weight:730;letter-spacing:-.2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(tkLabel(p))+'</div>'+
         '<div style="font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+
-          esc(dep?'Deposit account'+(hasRate?' · gross rate '+nf(rate,2)+'%':''):(p.name||''))+'</div>'+
+          esc(dep?'Deposit account'+(lk?' · fixed-term '+lk.months+' months':'')+(hasRate?' · gross rate '+nf(rate,2)+'%':''):(p.name||''))+'</div>'+
         (!dep&&p.ticker&&tkLabel(p)!==p.ticker?'<div id="dwTicker" style="font-size:11px;color:var(--muted);letter-spacing:.3px;margin-top:2px">Ticker '+esc(p.ticker)+'</div>':'')+
         (p.isin?'<div id="dwIsin" style="font-size:11px;color:var(--muted);letter-spacing:.3px;margin-top:2px">ISIN '+esc(p.isin)+'</div>':'')+
       '</div>'+
@@ -11006,7 +11210,9 @@ function healthSignals(sc){
   else if(worst&&worst.pct>25)al.push(['warn','!','<b>'+worst.n+'</b> positions overlap on sector <b>'+esc(worst.sec)+'</b> and country <b>'+esc(worst.ctry)+'</b> ('+worst.pct.toFixed(0)+'%).']);
   if(!al.length)al.push(['ok','✓','Good balance: no excessive concentration detected.']);
   if(overall>=80)al.push(['ok','✓','Solid overall diversification. Keep it up.']);
-  return al;
+  /* scadenze dei conti vincolati, in coda: non c'entrano con la concentrazione
+     né col punteggio, quindi "Good balance" è già stato deciso */
+  return al.concat(lockSignals(activePositions()));
 }
 function renderHealth(){
   const sc=healthScore();
@@ -16954,6 +17160,8 @@ function wire(){
   $$('#posTabs button').forEach(b=>b.addEventListener('click',()=>setPosTab(b.getAttribute('data-t'))));
   $('#fCur').addEventListener('change',()=>{ syncTxFx(); renderTxList(); });
   $('#fKind').addEventListener('change',()=>setPosKind($('#fKind').value));
+  $('#fLockOn').addEventListener('change',setLockOn);
+  ['input','change'].forEach(e=>['#fLockMonths','#fLockStart'].forEach(k=>$(k).addEventListener(e,syncLock)));
   $('#txType').addEventListener('change',syncTxLabels);
   $('#txAdd').addEventListener('click',submitTx);
   $('#txCancel').addEventListener('click',()=>{ cancelTxEdit(); $('#txAdd').focus(); });
