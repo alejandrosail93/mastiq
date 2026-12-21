@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
-<title>Portfolio · Investor Toolkit</title>
+<title>Mastiq</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2328ebcf'/%3E%3Cpath fill='%2306231f' fill-rule='evenodd' d='M16 12h8v7h4v-7h8v7h4v-7h8v17l-4 4v19H20V33l-4-4zM28 52v-9a4 4 0 0 1 8 0v9z'/%3E%3C/svg%3E">
 <style>
 /* ==========================================================================
    1. DESIGN TOKENS — dark-first, tema chiaro completo
@@ -2312,10 +2313,8 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
       <div class="tb-in wrap">
         <div class="tb-l">
           <div class="tb-logo" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
-              <path d="M14.47 4.39A8 8 0 0 1 19.82 13.66"/>
-              <path d="M17.35 17.94A8 8 0 0 1 6.65 17.94" opacity=".88"/>
-              <path d="M4.18 13.66A8 8 0 0 1 9.53 4.39" opacity=".7"/>
+            <svg width="22" height="22" viewBox="12 12 40 40" fill="currentColor">
+              <path fill-rule="evenodd" d="M16 12h8v7h4v-7h8v7h4v-7h8v17l-4 4v19H20V33l-4-4zM28 52v-9a4 4 0 0 1 8 0v9z"/>
             </svg>
           </div>
           <div class="tb-title">
@@ -15732,6 +15731,19 @@ function exportMetaLines(nowMs){
   }
   return out;
 }
+/* Le cinque colonne in coda al CSV delle posizioni, dopo Realizzato EUR (in
+   coda perché chi legge per posizione non si accorga di nulla). Tipo sempre
+   pieno; tasso vuoto se manca (mai 0); durata, inizio e scadenza ISO solo per
+   un conto con vincolo valido, con la stessa regola di lockInfo. Sono i dati
+   del vincolo, non lo stato di oggi: a parità di dati il file non cambia da un
+   giorno all'altro. Un titolo con campi di vincolo sporchi non li esporta. */
+const DEPOSIT_CSV_HEAD=['Tipo posizione','Tasso lordo %','Durata vincolo (mesi)','Inizio vincolo','Scadenza vincolo'];
+function depositCsvCols(p){
+  if(!isDeposit(p))return ['Titolo','','','',''];
+  const k=lockTerm(p.lockMonths,p.lockStart);
+  return ['Conto deposito',p.rate==null||p.rate===''?'':num(p.rate),
+    k?k.months:'',k?k.start:'',k?k.maturity:''];
+}
 /* Il listener di "Positions" passa l'evento come primo argomento: filtra solo
    un true esplicito, altrimenti anche quel bottone esporterebbe le sole aperte. */
 function exportPositions(soloAperte){
@@ -15742,7 +15754,7 @@ function exportPositions(soloAperte){
   const head=['Ticker','ISIN','Nome','Alias','Categoria','Settore','Paese','Valuta','Piattaforma','Quantità','Prezzo carico',
     'Prezzo attuale','Yield %','TER %','Rischio','Fattore','Tier','QUANT','QUAL','Voto totale',
     'Peso previsto %','In portafoglio dal','Mesi stacco',
-    'Chiusa il','Valore EUR','G/P EUR','G/P %','Realizzato EUR'];
+    'Chiusa il','Valore EUR','G/P EUR','G/P %','Realizzato EUR'].concat(DEPOSIT_CSV_HEAD);
   const lines=[head.join(',')];
   list.forEach(p=>lines.push([
     p.ticker,p.isin||'',p.name||'',p.alias||'',p.cls||'',p.sector||'',p.country||'',p.currency||'EUR',normPlatform(p.platform),
@@ -15750,7 +15762,8 @@ function exportPositions(soloAperte){
     normFactor(p.factor),p.tier||'',
     ...['quant','qual','score'].map(k=>p[k]==null||p[k]===''?'':num(p[k])),
     p.targetWeight==null?'':num(p.targetWeight),p.dateAdded||'',p.divMonths||'',
-    p.closedDate||'',p._value.toFixed(2),p._pnl.toFixed(2),p._pnlPct.toFixed(2),num(p._realized).toFixed(2)
+    p.closedDate||'',p._value.toFixed(2),p._pnl.toFixed(2),p._pnlPct.toFixed(2),num(p._realized).toFixed(2),
+    ...depositCsvCols(p)
   ].map(csvField).join(',')));
   lines.push('');
   exportMetaLines(Date.now()).forEach(l=>lines.push(l));
@@ -15763,14 +15776,16 @@ function exportTx(){
   if(!rows.length){ toast('No transactions recorded','err'); return; }
   /* Cambio: quello della transazione (€ per 1 unità), vuoto se non c'è.
      Importo resta nella valuta del titolo. Uno split ha il rapporto nel Tipo
-     ("Split 2 per 1"), Quantità e Prezzo vuoti, Importo 0.00 */
-  const lines=[['Ticker','ISIN','Tipo','Data','Quantità','Prezzo','Commissioni','Cambio','Importo','Valuta'].join(',')];
+     ("Split 2 per 1"), Quantità e Prezzo vuoti, Importo 0.00. Nome posizione,
+     in coda, distingue i movimenti di due conti deposito (senza ticker) */
+  const lines=[['Ticker','ISIN','Tipo','Data','Quantità','Prezzo','Commissioni','Cambio','Importo','Valuta',
+    'Nome posizione'].join(',')];
   rows.sort((a,b)=>String(a.t.date).localeCompare(String(b.t.date)));
   rows.forEach(({p,t})=>lines.push([
     p.ticker,p.isin||'',txCsvLabel(t,p),t.date,
     t.type==='fee'||t.type==='int'||t.type==='split'?'':num(t.qty),
     t.type==='fee'?num(t.amount):t.type==='int'||t.type==='split'?'':num(t.price),
-    num(t.fee), txFx(t,0)>0?t.fx:'', txShown(t).toFixed(2), p.currency||'EUR'
+    num(t.fee), txFx(t,0)>0?t.fx:'', txShown(t).toFixed(2), p.currency||'EUR', p.name||''
   ].map(csvField).join(',')));
   download('transazioni_'+stamp()+'.csv','﻿'+lines.join('\n'),'text/csv;charset=utf-8');
   toast('Transactions exported','ok');
@@ -16337,7 +16352,7 @@ function idealBuyHTML(plan,wp,tv){
    riga; txt il testo del campo peso: finché resta uguale a txt0 vale il peso
    salvato, a precisione piena. owned: la riga ha una posizione attiva (tolta,
    con Apply il target va a 0). --- */
-const IDEAL_SRC_EDIT='Modificato in Portfolio Performance';
+const IDEAL_SRC_EDIT='Modificato in Mastiq';
 const idealWTxt=w=>Number(w||0).toLocaleString('it-IT',{minimumFractionDigits:0,maximumFractionDigits:2,useGrouping:false});
 /* Peso % scritto a mano: "1,5" e "1.5" → 1,5. Il punto è sempre decimale,
    come per il TER (num('1.500') darebbe 1500); "%" e spazi si ignorano.
