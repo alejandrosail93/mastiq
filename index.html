@@ -381,7 +381,7 @@ body.is-refreshing .px{animation:pxpulse 1.1s ease-in-out infinite}
   width:3px;height:20px;border-radius:0 3px 3px 0;background:var(--accent)}
 
 /* --- dock: il menu principale, in basso al centro, solo icone ---
-   Dodici pulsanti da 44 px costruiti da NAV in buildNav(), con un filo fra i
+   Un pulsante da 44 px per voce, costruiti da NAV in buildNav(), con un filo fra i
    tre gruppi. Il nome della voce sta in title e aria-label; il conteggio
    (posizioni, watchlist, obiettivi) è un pallino in alto a destra dell'icona.
    La maniglia sopra il dock lo fa scorrere giù (220 ms): nascosto resta solo
@@ -1788,6 +1788,57 @@ tbody tr.sc-row.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .field .chk{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;margin:0}
 .field .chk input{width:16px;height:16px;padding:0;margin:0;flex:none;accent-color:var(--accent)}
 .goal-acts{display:flex;gap:5px}
+/* --- Pension: totale in testa, una card per fondo --- */
+.pen-tot{padding:18px 20px;margin-bottom:18px}
+.pen-tot .k{font-size:12.5px;color:var(--muted);font-weight:600}
+.pen-tot .v{font-size:28px;font-weight:780;letter-spacing:-.8px;margin-top:3px}
+.pen-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:18px;align-items:start}
+.pen{padding:20px}
+.pen-hd{display:flex;align-items:flex-start;gap:12px}
+.pen-hd .nm{flex:1;min-width:0;font-size:15px;font-weight:730;overflow-wrap:anywhere}
+.pen-hd .d{font-size:12px;font-weight:500;color:var(--muted);margin-top:2px}
+.pen-v{font-size:24px;font-weight:750;letter-spacing:-.6px;margin-top:12px}
+.pen-rows{display:grid;gap:5px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft);font-size:13px}
+.pen-r{display:flex;justify-content:space-between;gap:12px}
+.pen-r .k{color:var(--muted)}
+.pen-r .num{font-weight:650;font-variant-numeric:tabular-nums}
+.pen-r.src{padding-left:14px}
+.pen-r.src .num{font-weight:550}
+.pen-r .up{color:var(--up)}
+.pen-r .down{color:var(--down)}
+.pen .sec-t{margin:18px 0 8px}
+.pen-tbl thead th{position:static;background:none;white-space:normal;vertical-align:bottom;padding:7px 8px;font-size:10.5px}
+.pen-tbl tbody td{padding:8px;font-size:13px;font-variant-numeric:tabular-nums}
+.pen-tbl th:first-child,.pen-tbl td:first-child{padding-left:0!important}
+.pen-tbl th:last-child,.pen-tbl td:last-child{padding-right:0}
+.pen-tbl td:first-child{white-space:normal;overflow-wrap:anywhere;min-width:64px}
+.pen-chd{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 8px}
+.pen-chd .sec-t{margin:0}
+/* i versamenti sono tre al mese: oltre una decina l'elenco scorre nella card */
+.pen-tx{max-height:340px;overflow-y:auto}
+.pen-c{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line-soft);font-size:13px}
+.pen-c:last-child{border-bottom:0}
+.pen-c .s{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px;color:var(--ink-soft)}
+.pen-c .dt,.pen-c .am{font-variant-numeric:tabular-nums}
+.pen-c .am{font-weight:650}
+.pen-none{font-size:13px;color:var(--muted)}
+/* popup del fondo: una riga per comparto, sotto l'anteprima di quote × valore */
+.pen-line{padding:12px;border-radius:12px;background:var(--surface-2);margin-bottom:9px}
+.pen-lf{display:grid;grid-template-columns:1.4fr 1fr 1fr 28px;gap:9px;align-items:end}
+.pen-lf .field{margin:0}
+.pen-lf .field input{background:var(--surface)}
+.pen-lf .rowbtn{margin-bottom:6px}
+.pen-prev{font-size:12px;color:var(--ink-soft);margin-top:8px;overflow-wrap:anywhere}
+@media(max-width:560px){
+  .pen-tbl thead th,.pen-tbl tbody td{padding-left:4px;padding-right:4px}
+  .pen-lf{grid-template-columns:1fr 1fr 28px}
+  .pen-lf .field:first-child{grid-column:1/-1}
+}
+/* riga "Pension" nel quadrato del valore: porta alla pagina, colore del quadrato */
+.t-link{padding:0;color:inherit;font:inherit;text-align:left;border-radius:6px}
+.t-link .k{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.t-link:hover .k{text-decoration-thickness:2px}
+.t-link:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .snap-tbl td:first-child,.snap-tbl th:first-child{padding-left:20px}
 
 /* ==========================================================================
@@ -2377,6 +2428,8 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
             <div class="t-rows">
               <div><span class="k">Invested</span> <span class="num mask" id="tileInvested">—</span></div>
               <div id="tileDivRow" hidden><span class="k">Dividends + realized</span> <span class="num mask" id="tileDivReal"></span></div>
+              <!-- fondi pensione: fuori da valore, investito e rendimento -->
+              <div id="tilePenRow" hidden><button type="button" class="t-link" data-nav="pensione" title="Pension funds, not included in the portfolio value"><span class="k">Pension</span> <span class="num mask" id="tilePension"></span></button></div>
               <div class="hero-sub" id="heroMeta"></div>
             </div>
           </div>
@@ -3092,6 +3145,17 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
         <div id="goalsFoot"></div>
       </section>
 
+      <section class="page wrap" id="pg-pensione">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap">
+          <div class="sec-t" style="margin:0">Your pension funds</div>
+          <button class="btn btn-primary btn-sm" id="btnAddPension"><span class="ic"></span> Fund</button>
+        </div>
+        <div id="penTotal"></div>
+        <div class="pen-grid" id="penGrid"></div>
+        <div id="penEmpty"></div>
+        <div id="penFoot"></div>
+      </section>
+
       <!-- ============ CASTLE: il castello 3D. Il documento sta nel blocco CASTELLO
            (generato da castello.html) e si carica in questa cornice alla prima apertura ============ -->
       <section class="page wrap" id="pg-castello">
@@ -3185,7 +3249,7 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
           <div class="card">
             <div class="card-hd"><h2><span class="chip a" id="chipBackup"></span> Backup and restore</h2></div>
             <div class="card-bd">
-              <div class="note" style="margin-bottom:15px">Il <b>backup completo</b> è un file JSON con tutto: posizioni, transazioni, watchlist, obiettivi, snapshot, target e cambi. È il modo giusto per spostare la dashboard su un altro computer o per mettere al sicuro i dati.</div>
+              <div class="note" style="margin-bottom:15px">Il <b>backup completo</b> è un file JSON con tutto: posizioni, transazioni, watchlist, obiettivi, fondi pensione, snapshot, target e cambi. È il modo giusto per spostare la dashboard su un altro computer o per mettere al sicuro i dati.</div>
               <div class="btnrow">
                 <button class="btn btn-primary btn-sm" id="btnBackup">Download backup</button>
                 <button class="btn btn-ghost btn-sm" id="btnRestoreBtn">Restore from backup</button>
@@ -3301,6 +3365,7 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
     <div class="field"><label>Current value</label><select id="gMode">
       <option value="portfolio">Use portfolio total</option>
       <option value="emergency">Use positions marked as emergency fund</option>
+      <option value="pension">Use pension funds</option>
       <option value="manual">Enter amount manually</option></select></div>
     <div class="field" id="gManualWrap" style="display:none">
       <label>Current amount</label><input id="gManual" type="text" inputmode="decimal" placeholder="0"></div>
@@ -3312,6 +3377,52 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
     <button class="btn btn-danger btn-sm" id="gDelete" style="margin-right:auto;display:none">Delete</button>
     <button class="btn btn-ghost" data-close>Cancel</button>
     <button class="btn btn-primary" id="gSave">Save</button>
+  </div>
+</div></div>
+
+<!-- ===================== FONDO PENSIONE ===================== -->
+<div class="ov" id="ovPension"><div class="modal" style="max-width:600px">
+  <div class="mh"><h3 id="penTitle">Add fund</h3><button class="x" data-close></button></div>
+  <div class="mb">
+    <div class="frow">
+      <div class="field"><label for="penName">Name</label><input id="penName" placeholder="e.g. Pension fund"></div>
+      <div class="field"><label for="penDate">Value date</label><input id="penDate" type="date"></div>
+    </div>
+    <div class="note" style="margin-bottom:15px">La data è quella a cui si riferiscono quote e valore quota: i versamenti successivi restano <b>in attesa di quote</b>. In questi campi un punto solo è decimale, come la virgola: «22.321» vale 22,321. L'anteprima sotto ogni comparto mostra come è stato letto il numero.</div>
+    <div class="sec-t" style="margin:0 0 9px">Sub-funds</div>
+    <div id="penLines"></div>
+    <button type="button" class="btn btn-soft btn-sm" id="penAddLine">＋ Sub-fund</button>
+  </div>
+  <div class="mf">
+    <button class="btn btn-danger btn-sm" id="penDelete" style="margin-right:auto;display:none">Delete</button>
+    <button class="btn btn-ghost" data-close>Cancel</button>
+    <button class="btn btn-primary" id="penSave">Save</button>
+  </div>
+</div></div>
+
+<!-- ===================== VERSAMENTO A UN FONDO PENSIONE ===================== -->
+<div class="ov" id="ovContrib"><div class="modal" style="max-width:460px">
+  <div class="mh"><h3 id="pcTitle">Add contribution</h3><button class="x" data-close></button></div>
+  <div class="mb">
+    <div class="field"><label for="pcDate">Date</label><input id="pcDate" type="date"></div>
+    <div id="pcNew">
+      <div class="frow3">
+        <div class="field"><label for="pcOwn">You</label><input id="pcOwn" type="text" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><label for="pcEmployer">Company</label><input id="pcEmployer" type="text" inputmode="decimal" placeholder="0"></div>
+        <div class="field"><label for="pcTfr">TFR</label><input id="pcTfr" type="text" inputmode="decimal" placeholder="0"></div>
+      </div>
+      <div class="note" style="margin-bottom:0">Ogni importo compilato diventa un versamento con la sua fonte. Lascia vuoti gli altri.</div>
+    </div>
+    <div class="frow" id="pcEdit" style="display:none">
+      <div class="field"><label for="pcSource">Source</label><select id="pcSource">
+        <option value="own">You</option><option value="employer">Company</option><option value="tfr">TFR</option></select></div>
+      <div class="field"><label for="pcAmount">Amount</label><input id="pcAmount" type="text" inputmode="decimal"></div>
+    </div>
+  </div>
+  <div class="mf">
+    <button class="btn btn-danger btn-sm" id="pcDelete" style="margin-right:auto;display:none">Delete</button>
+    <button class="btn btn-ghost" data-close>Cancel</button>
+    <button class="btn btn-primary" id="pcSave">Save</button>
   </div>
 </div></div>
 
@@ -3570,6 +3681,7 @@ const P={
   edit:'<path d="M4 20h4L18.5 9.5a2.12 2.12 0 0 0-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/>',
   trash:'<path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v6M14 11v6"/>',
   inbox:'<path d="M3 13h5l1.5 3h5L16 13h5"/><path d="M4.6 5.7 3 13v5.5A2.5 2.5 0 0 0 5.5 21h13a2.5 2.5 0 0 0 2.5-2.5V13l-1.6-7.3A2 2 0 0 0 17.5 4h-11a2 2 0 0 0-1.9 1.7z"/>',
+  umbrella:'<path d="M12 3v1.5M3 13a9 8.5 0 0 1 18 0z"/><path d="M12 13v5.6a2.2 2.2 0 0 0 4.4 0"/>',
   bolt:'<path d="M13 2.5 4.5 13.5H11l-.9 8L19.5 10H13z"/>',
   /* assi della mappa di rotazione e una scia che sale verso Leading */
   rotate:'<path d="M12 3v18M3 12h18" opacity=".45"/><path d="M6.5 17c1.3-4.8 4.6-8.3 9.6-9.4"/><circle cx="17.6" cy="7.3" r="1.9"/>'
@@ -4435,7 +4547,7 @@ function idealDonutSVG(segs){
 const DIST_MODES=['count','cost','value'];
 function blankState(){
   return {
-    v:3, positions:[], watchlist:[], goals:[], targets:{}, ideal:idealDefault(), history:[], countries:[],
+    v:3, positions:[], watchlist:[], goals:[], pensions:[], targets:{}, ideal:idealDefault(), history:[], countries:[],
     fx:{EUR:1}, lastUpdate:0, updatedAt:0, rulesLog:[],
     settings:{theme:'dark',textSize:'g',privacy:false,dockHidden:false,riskFree:2,proxy:'',
               rebalanceBands:[10,20,30],capGainTax:26,
@@ -4610,6 +4722,13 @@ function normalizeState(){
   if(S.rulesLog!==undefined){
     const v=rulesLogClean(S.rulesLog);
     if(JSON.stringify(v)!==JSON.stringify(S.rulesLog)){ S.rulesLog=v; dirty=true; }
+  }
+  /* fondi pensione: sempre un elenco, voci ripulite da pensionsClean. Se la
+     chiave manca del tutto non è una modifica da salvare, come per rulesLog */
+  if(!Array.isArray(S.pensions)){ if(S.pensions!==undefined)dirty=true; S.pensions=[]; }
+  else if(S.pensions.length){
+    const v=pensionsClean(S.pensions);
+    if(JSON.stringify(v)!==JSON.stringify(S.pensions)){ S.pensions=v; dirty=true; }
   }
   return dirty;
 }
@@ -6023,6 +6142,7 @@ const NAV=[
     {k:'regole',l:'Regole',i:'check',sub:'Checklist di acquisto e vendita'},
     {k:'simulatore',l:'Simulator',i:'trend',sub:'Capital growth with a monthly plan'},
     {k:'obiettivi',l:'Goals',i:'target',sub:'Financial milestones and progress'},
+    {k:'pensione',l:'Pension',i:'umbrella',sub:'Funds, units and contributions'},
     {k:'watchlist',l:'Watchlist',i:'star',sub:'Assets to buy'}
   ]},
   {g:'Data',items:[
@@ -6190,8 +6310,8 @@ function setTileLevel(tile,lv){
 }
 /* Quadrato 1: il valore di oggi e il rendimento totale, sempre gli stessi
    qualunque siano intervallo e modalità del grafico. Sotto, il capitale
-   investito, dividendi + realizzato (solo se non zero) e la riga di posizioni
-   e prezzi. Il colore segue il rendimento totale. */
+   investito, dividendi + realizzato (solo se non zero), i fondi pensione (solo
+   se ce ne sono) e la riga di posizioni e prezzi. Il colore segue il rendimento totale. */
 /* Corpo dei numeri grandi dei quadrati: il massimo fino a 8 caratteri
    ("€ 47.060", "+€ 1.240"), poi a scalini (9: fit0, 10-11: fit1, 12 o più:
    fit2), così un importo lungo non esce dal quadrato. Lo decide il testo
@@ -6208,6 +6328,9 @@ function renderValueTile(){
   const inv=$('#tileInvested'); if(inv)inv.textContent=money0(T.cost);
   const dr=num(T.dividends)+num(T.realized), row=$('#tileDivRow');
   if(row){ row.hidden=Math.abs(dr)<.5; $('#tileDivReal').textContent=signedEur0(dr); }
+  /* fondi pensione: riga a sé, mai sommata a valore, investito o rendimento */
+  const pens=S.pensions||[], prow=$('#tilePenRow');
+  if(prow){ prow.hidden=!pens.length; $('#tilePension').textContent=pens.length?money0(pensionTotal(pens)):''; }
   renderHeroMeta();
   setTileLevel($('#tileValue'),S.positions.length?tileLevel(T.pnlPct,'total'):'flat');
 }
@@ -15096,11 +15219,289 @@ function renderBenchmark(){
 }
 
 /* ==========================================================================
+   12p. FONDI PENSIONE
+   S.pensions = [{id, name, valueDate,
+     lines:[{id, name, units, unitValue}],       un comparto per riga
+     contribs:[{id, date, source, amount}]}]     source: PENSION_SOURCES
+   Non sono posizioni: restano fuori da T, pesi, tier, Rebalancing e TWR.
+   Funzioni pure.
+   ========================================================================== */
+const PENSION_SOURCES=['own','employer','tfr'];
+/* Numero salvato, null se manca o non si legge. Un testo col punto decimale
+   ("22.321") vale 22,321: num() lo prenderebbe per ventiduemila, e le quote
+   hanno spesso tre decimali. Il resto ("1.234,5") lo legge num(). */
+function pensionNum(v){
+  if(typeof v==='number')return isFinite(v)?v:null;
+  const s=String(v==null?'':v).trim();
+  if(!/\d/.test(s))return null;
+  const x=Number(s);
+  if(isFinite(x))return x;
+  /* con un simbolo o uno spazio attorno ("€ 22.321") la regola è la stessa */
+  const y=Number(s.replace(/[€\s]/g,''));
+  return isFinite(y)?y:num(s);
+}
+/* Elenco ripulito: id mancanti assegnati, numeri come Number (null se
+   mancano), date AAAA-MM-GG ('' se non valide), fonte sconosciuta → own.
+   Non toglie fondi, righe o versamenti, né i campi che non conosce: cadono
+   solo le voci che non sono oggetti. Idempotente. */
+function pensionsClean(list){
+  const objs=a=>(Array.isArray(a)?a:[]).filter(o=>o&&typeof o==='object'&&!Array.isArray(o));
+  const base=o=>({id:o.id==null||o.id===''?uid():o.id});
+  const txt=v=>v==null?'':String(v);
+  return objs(list).map(f=>Object.assign({},f,base(f),{
+    name:txt(f.name), valueDate:parseDateIT(f.valueDate),
+    lines:objs(f.lines).map(l=>Object.assign({},l,base(l),{
+      name:txt(l.name), units:pensionNum(l.units), unitValue:pensionNum(l.unitValue)})),
+    contribs:objs(f.contribs).map(c=>Object.assign({},c,base(c),{
+      date:parseDateIT(c.date), source:PENSION_SOURCES.indexOf(c.source)>-1?c.source:'own',
+      amount:pensionNum(c.amount)}))
+  }));
+}
+function pensionValue(fund){
+  return (fund&&fund.lines||[]).reduce((a,l)=>a+(pensionNum(l.units)||0)*(pensionNum(l.unitValue)||0),0);
+}
+function pensionTotal(list){
+  return (list||[]).reduce((a,f)=>a+pensionValue(f),0);
+}
+/* Versamento non ancora in quote: successivo a valueDate, o non collocabile
+   perché manca una delle due date. Date già lette da parseDateIT. */
+const pensionPending=(valueDate,date)=>!valueDate||!date||date>valueDate;
+/* Versato per fonte. `pending`: versamenti con data successiva a valueDate,
+   non ancora diventati quote, fuori da total e dalle tre fonti. Ci va anche
+   ciò che non si può collocare: tutto se manca valueDate, e un versamento
+   senza data. Gli importi non positivi non contano. */
+function pensionPaid(fund){
+  const r={own:0,employer:0,tfr:0,total:0,pending:0};
+  const vd=parseDateIT(fund&&fund.valueDate);
+  (fund&&fund.contribs||[]).forEach(c=>{
+    const amt=pensionNum(c.amount), d=parseDateIT(c.date);
+    if(!(amt>0))return;
+    if(pensionPending(vd,d)){ r.pending+=amt; return; }
+    r[PENSION_SOURCES.indexOf(c.source)>-1?c.source:'own']+=amt;
+    r.total+=amt;
+  });
+  return r;
+}
+/* Guadagno sul versato già in quote. null se non si può dire: niente versato,
+   nessuna riga, quote mancanti, quote senza valore quota, o fondo che vale 0.
+   Un comparto con 0 quote è vuoto, non incompleto: il valore quota non serve. */
+function pensionGain(fund){
+  const ls=fund&&fund.lines||[], paid=pensionPaid(fund).total, value=pensionValue(fund);
+  const incomplete=l=>{ const u=pensionNum(l.units); return u===null||(u!==0&&!(pensionNum(l.unitValue)>0)); };
+  if(!paid||!ls.length||!(value>0)||ls.some(incomplete))return null;
+  return value-paid;
+}
+
+/* ==========================================================================
+   12p-bis. PAGINA PENSION
+   Una card per fondo, popup del fondo (comparti) e popup dei versamenti.
+   Quote e valore quota passano da pensionNum(), gli importi da num().
+   ========================================================================== */
+const PENSION_LBL={own:'You',employer:'Company',tfr:'TFR'};
+const pensionById=id=>(S.pensions||[]).filter(f=>String(f.id)===String(id))[0]||null;
+/* quote e valori quota da leggere: "1.234,567" */
+const pensionFmt=v=>v==null?'—':Number(v).toLocaleString('it-IT',{maximumFractionDigits:3});
+/* … e dentro un campo: senza separatore delle migliaia, perché "12.345"
+   riletto da pensionNum() varrebbe 12,345 */
+const pensionTxt=v=>v==null?'':Number(v).toLocaleString('it-IT',{maximumFractionDigits:3,useGrouping:false});
+/* Campo riletto. Il testo proposto all'apertura, se non è stato toccato, vale
+   il numero di partenza: i decimali oltre il terzo non si perdono. */
+function pensionField(txt,orig){
+  const s=String(txt==null?'':txt).trim();
+  return orig!=null&&s===pensionTxt(orig)?orig:pensionNum(s);
+}
+/* Importo di un versamento: null se vuoto o zero, NaN se negativo o illeggibile */
+function pensionAmount(txt){
+  const s=String(txt==null?'':txt).trim(); if(!s)return null;
+  const n=num(s);
+  return /\d/.test(s)&&n>=0?(n||null):NaN;
+}
+function pensionCard(f){
+  const paid=pensionPaid(f), gain=pensionGain(f), vd=parseDateIT(f.valueDate), id=esc(f.id);
+  const row=(k,v,cls,vc)=>'<div class="pen-r'+(cls?' '+cls:'')+'"><span class="k">'+k+'</span><span class="num mask'+(vc?' '+vc:'')+'">'+v+'</span></div>';
+  const flat=gain!=null&&Math.abs(gain)<.005;
+  const lines=(f.lines||[]).map(l=>{
+    const u=pensionNum(l.units), v=pensionNum(l.unitValue);
+    return '<tr><td>'+(esc(l.name)||'—')+'</td><td class="mask">'+pensionFmt(u)+'</td><td>'+pensionFmt(v)+'</td>'+
+      '<td class="mask">'+(u===null||(u&&v===null)?'—':money(u*(v||0)))+'</td></tr>';
+  }).join('');
+  /* dal più recente; in cima quelli senza data, da sistemare */
+  const cs=(f.contribs||[]).map(c=>({c:c,d:parseDateIT(c.date)}))
+    .sort((a,b)=>a.d===b.d?0:!a.d?-1:!b.d?1:a.d<b.d?1:-1)
+    .map(({c,d})=>{ const amt=pensionNum(c.amount);
+      return '<div class="pen-c"><span class="dt">'+(d?fmtDate(d):'No date')+'</span>'+
+        '<span class="s">'+(PENSION_LBL[c.source]||PENSION_LBL.own)+
+          (amt>0&&pensionPending(vd,d)?'<span class="badge sm w">Awaiting units</span>':'')+'</span>'+
+        '<span class="am mask">'+(amt===null?'—':money(amt))+'</span>'+
+        '<button class="rowbtn" data-pen="contrib" data-id="'+id+'" data-c="'+esc(c.id)+'" title="Edit contribution" aria-label="Edit contribution">'+ic('edit',15)+'</button></div>';
+    }).join('');
+  return '<div class="card pen">'+
+    '<div class="pen-hd"><div class="nm">'+(esc(f.name)||'Fund')+'<div class="d">Value date '+(vd?fmtDate(vd):'—')+'</div></div>'+
+      '<button class="rowbtn" data-pen="edit" data-id="'+id+'" title="Edit fund" aria-label="Edit fund">'+ic('edit',15)+'</button></div>'+
+    '<div class="pen-v num mask">'+money(pensionValue(f))+'</div>'+
+    '<div class="pen-rows">'+row('Paid in',money(paid.total))+
+      PENSION_SOURCES.map(k=>row(PENSION_LBL[k],money(paid[k]),'src')).join('')+
+      (paid.pending>0?row('Awaiting units',money(paid.pending)):'')+
+      row('Gain',gain==null?'—':flat?money(0):sgn(gain)+money(Math.abs(gain)),'',gain==null||flat?'':gain>0?'up':'down')+'</div>'+
+    '<div class="sec-t">Sub-funds</div>'+
+    (lines?'<div class="tbl-scroll"><table class="pen-tbl"><thead><tr><th>Name</th><th>Units</th><th>Unit value</th><th>Value</th></tr></thead><tbody>'+lines+'</tbody></table></div>'
+      :'<div class="pen-none">No sub-funds</div>')+
+    '<div class="pen-chd"><div class="sec-t">Contributions</div>'+
+      '<button class="btn btn-soft btn-sm" data-pen="contrib" data-id="'+id+'">＋ Contribution</button></div>'+
+    (cs?'<div class="pen-tx">'+cs+'</div>':'<div class="pen-none">No contributions</div>')+
+  '</div>';
+}
+function renderPension(){
+  const fs=S.pensions||[];
+  $('#penGrid').innerHTML=fs.map(pensionCard).join('');
+  if(!fs.length){
+    $('#penTotal').innerHTML=''; $('#penFoot').innerHTML='';
+    $('#penEmpty').innerHTML='<div class="empty"><div class="ic">'+ic('umbrella',22)+'</div>'+
+      '<div class="big">No pension funds</div>'+
+      '<div class="sm">Aggiungi un fondo con le quote e il valore quota dell\'ultimo estratto conto, poi registra i versamenti: tuoi, dell\'azienda e del TFR.</div>'+
+      '<div class="wl-empty-cta"><button class="btn btn-primary btn-sm" data-pen="add">＋ Fund</button></div></div>';
+    return;
+  }
+  $('#penEmpty').innerHTML='';
+  $('#penTotal').innerHTML='<div class="card pen-tot"><div class="k">Total pension funds</div>'+
+    '<div class="v num mask">'+money(pensionTotal(fs))+'</div></div>';
+  $('#penFoot').innerHTML='<div class="note mt18">I fondi pensione restano fuori dal valore del portafoglio, dai pesi e dai rendimenti. '+
+    'I versamenti successivi alla data del valore sono in attesa di quote: entrano nel versato e nel guadagno quando aggiorni quote, valore quota e data.</div>';
+}
+/* --- popup del fondo: UI.penLines è la bozza dei comparti, coi testi così come
+   sono scritti; `src` è la riga salvata da cui viene, null se è nuova --- */
+function openPension(id){
+  const f=id==null?null:pensionById(id);
+  UI.editPen=f?f.id:null;
+  UI.penLines=f?(f.lines||[]).map(l=>({src:l,name:String(l.name||''),
+    units:pensionTxt(pensionNum(l.units)),unitValue:pensionTxt(pensionNum(l.unitValue))})):[];
+  if(!UI.penLines.length)UI.penLines.push(pensionNewLine());
+  $('#penTitle').textContent=f?'Edit fund':'Add fund';
+  $('#penName').value=f?(f.name||''):'';
+  $('#penDate').value=f?parseDateIT(f.valueDate):'';
+  $('#penDelete').style.display=f?'':'none';
+  renderPensionLines();
+  $('#ovPension').classList.add('on');
+  setTimeout(()=>{ if(!f)$('#penName').focus(); },90);
+}
+const pensionNewLine=()=>({src:null,name:'',units:'',unitValue:''});
+const pensionLineNum=(d,k)=>pensionField(d[k],d.src?pensionNum(d.src[k]):null);
+/* «quote × valore = € …», coi numeri come sono stati letti */
+function pensionPreview(d){
+  const u=pensionLineNum(d,'units'), v=pensionLineNum(d,'unitValue');
+  return (u===null?'—':qtyf(u))+' × '+(v===null?'—':qtyf(v))+' = '+(u===null||v===null?'€ …':money(u*v));
+}
+function renderPensionLines(){
+  const inp=(i,k,l,v,x)=>'<div class="field"><label for="pl_'+k+i+'">'+l+'</label>'+
+    '<input id="pl_'+k+i+'" data-pf="'+k+'" data-i="'+i+'" type="text" autocomplete="off" value="'+esc(v)+'"'+(x||'')+'></div>';
+  $('#penLines').innerHTML=UI.penLines.map((d,i)=>'<div class="pen-line"><div class="pen-lf">'+
+    inp(i,'name','Name',d.name,' placeholder="e.g. Growth"')+
+    inp(i,'units','Units',d.units,' inputmode="decimal"')+
+    inp(i,'unitValue','Unit value',d.unitValue,' inputmode="decimal"')+
+    '<button type="button" class="rowbtn" data-pdel="'+i+'" title="Remove sub-fund" aria-label="Remove sub-fund">'+ic('trash',15)+'</button></div>'+
+    '<div class="pen-prev mask" id="penPrev'+i+'">'+pensionPreview(d)+'</div></div>').join('');
+}
+function pensionLineInput(i,k,v){
+  const d=UI.penLines[i]; if(!d)return;
+  d[k]=v; $('#penPrev'+i).textContent=pensionPreview(d);
+}
+function addPensionLine(){
+  UI.penLines.push(pensionNewLine()); renderPensionLines();
+  $('#pl_name'+(UI.penLines.length-1)).focus();
+}
+function removePensionLine(i){ UI.penLines.splice(i,1); renderPensionLines(); }
+/* il fondo o il versamento aperto non c'è più: tolto da un altro dispositivo
+   mentre il popup era aperto */
+function pensionGone(){ closeAll(); renderAll(); toast('This item no longer exists','err'); }
+function savePension(){
+  const id=UI.editPen, old=id==null?null:pensionById(id);
+  if(id!=null&&!old)return pensionGone();
+  const name=$('#penName').value.trim();
+  if(!name){ toast('Give the fund a name','err'); $('#penName').focus(); return; }
+  const lines=[];
+  for(let i=0;i<UI.penLines.length;i++){
+    const d=UI.penLines[i];
+    if(!d.src&&!(d.name+d.units+d.unitValue).trim())continue;       /* riga nuova lasciata vuota */
+    const o={name:d.name.trim()};
+    for(const k of ['units','unitValue']){
+      const n=pensionLineNum(d,k);
+      if(d[k].trim()&&(n===null||n<0)){
+        toast(k==='units'?'Check the units: not a valid number':'Check the unit value: not a valid number','err');
+        $('#pl_'+k+i).focus(); return;
+      }
+      o[k]=n;
+    }
+    lines.push(Object.assign({},d.src||{id:uid()},o));
+  }
+  const f=Object.assign({},old||{id:uid(),contribs:[]},{name:name,valueDate:$('#penDate').value,lines:lines});
+  S.pensions=old?S.pensions.map(x=>x===old?f:x):(S.pensions||[]).concat([f]);
+  save(); closeAll(); renderAll();
+  toast(old?'Fund updated':'Fund added','ok');
+}
+function deletePension(id){
+  const f=pensionById(id); if(!f)return pensionGone();
+  const n=(f.contribs||[]).length;
+  if(!confirm('Delete the fund "'+(f.name||'Fund')+'"'+(n?' and its '+n+(n===1?' contribution':' contributions'):'')+'?'))return;
+  S.pensions=S.pensions.filter(x=>x!==f);
+  save(); closeAll(); renderAll(); toast('Fund deleted');
+}
+/* --- popup del versamento: tre importi per uno nuovo, fonte e importo per
+   modificarne uno --- */
+function openContrib(fundId,id){
+  const f=pensionById(fundId); if(!f)return pensionGone();
+  const c=id==null?null:(f.contribs||[]).filter(x=>String(x.id)===String(id))[0];
+  if(id!=null&&!c)return pensionGone();
+  UI.editContrib={fund:f.id,id:c?c.id:null};
+  $('#pcTitle').textContent=c?'Edit contribution':'Add contribution';
+  $('#pcDate').value=c?parseDateIT(c.date):todayISO();
+  ['#pcOwn','#pcEmployer','#pcTfr'].forEach(s=>{ $(s).value=''; });
+  $('#pcSource').value=c?c.source:'own';
+  $('#pcAmount').value=c?fnum(c.amount):'';
+  $('#pcNew').style.display=c?'none':'';
+  $('#pcEdit').style.display=c?'':'none';
+  $('#pcDelete').style.display=c?'':'none';
+  $('#ovContrib').classList.add('on');
+  setTimeout(()=>{ if(!c)$('#pcOwn').focus(); },90);
+}
+/* il fondo e il versamento aperti, come sono adesso in S; null se non ci sono più */
+function editedContrib(){
+  const e=UI.editContrib||{}, f=pensionById(e.fund); if(!f)return null;
+  const c=e.id==null?null:(f.contribs||[]).filter(x=>x.id===e.id)[0];
+  return e.id!=null&&!c?null:{f:f,c:c};
+}
+function setContribs(f,list){
+  S.pensions=S.pensions.map(x=>x===f?Object.assign({},f,{contribs:list}):x);
+  save(); closeAll(); renderAll();
+}
+function saveContrib(){
+  const e=editedContrib(); if(!e)return pensionGone();
+  const date=$('#pcDate').value;
+  if(!date){ toast('Enter the date','err'); $('#pcDate').focus(); return; }
+  const fields=e.c?[['#pcAmount',$('#pcSource').value]]:[['#pcOwn','own'],['#pcEmployer','employer'],['#pcTfr','tfr']];
+  const read=fields.map(([sel,source])=>({sel:sel,source:source,amount:pensionAmount($(sel).value)}));
+  const bad=read.filter(r=>r.amount!==null&&!(r.amount>0))[0];
+  if(bad){ toast('Check the amount: not a valid number','err'); $(bad.sel).focus(); return; }
+  const ok=read.filter(r=>r.amount!==null);
+  if(!ok.length){ toast('Enter an amount','err'); $(fields[0][0]).focus(); return; }
+  const cs=e.f.contribs||[];
+  if(e.c)setContribs(e.f,cs.map(x=>x===e.c?Object.assign({},x,{date:date,source:ok[0].source,amount:ok[0].amount}):x));
+  else setContribs(e.f,cs.concat(ok.map(r=>({id:uid(),date:date,source:r.source,amount:r.amount}))));
+  toast(e.c?'Contribution updated':ok.length===1?'Contribution added':ok.length+' contributions added','ok');
+}
+function deleteContrib(){
+  const e=editedContrib(); if(!e||!e.c)return pensionGone();
+  if(!confirm('Delete the '+(PENSION_LBL[e.c.source]||PENSION_LBL.own)+' contribution of '+fmtDate(parseDateIT(e.c.date))+'?'))return;
+  setContribs(e.f,e.f.contribs.filter(x=>x!==e.c));
+  toast('Contribution deleted');
+}
+
+/* ==========================================================================
    12q. OBIETTIVI FINANZIARI
    ========================================================================== */
 function goalCurrent(g){
   if(g.mode==='manual')return num(g.manual);
   if(g.mode==='emergency')return activePositions().filter(p=>p.emergency).reduce((a,p)=>a+p._value,0);
+  if(g.mode==='pension')return pensionTotal(S.pensions);
   return T.value;
 }
 function goalStatus(g){
@@ -15138,10 +15539,10 @@ function nearestGoal(goals,today,curOf){
   return best;
 }
 /* --- probabilità di raggiungerlo -------------------------------------------
-   Solo per gli obiettivi sul totale del portafoglio: fondo emergenza e importo
-   manuale non sono esposti al mercato come il portafoglio. Le ipotesi sono
+   Solo per gli obiettivi sul totale del portafoglio: fondo emergenza, fondi
+   pensione e importo manuale non sono esposti al mercato come il portafoglio. Le ipotesi sono
    quelle del Simulatore (`sp` = simParams(), in frazioni): un'unica fonte. */
-const goalIsPf=g=>g.mode!=='manual'&&g.mode!=='emergency';
+const goalIsPf=g=>g.mode!=='manual'&&g.mode!=='emergency'&&g.mode!=='pension';
 /* versamento dedicato: quello dell'obiettivo; se manca, per il totale del
    portafoglio quello del Simulatore, altrimenti 0 */
 function goalPac(g,sp){
@@ -15262,7 +15663,8 @@ function renderGoals(){
     const st=goalStatus(g), cur=goalCurrent(g), target=num(g.target);
     const ml=monthsLeft(g), missing=Math.max(0,target-cur);
     const perMonth=(ml&&ml>0.5&&missing>0)?missing/ml:null;
-    const modeLbl=g.mode==='manual'?'manual amount':(g.mode==='emergency'?'emergency fund':'portfolio total');
+    const modeLbl=g.mode==='manual'?'manual amount':(g.mode==='emergency'?'emergency fund':
+      g.mode==='pension'?'pension funds':'portfolio total');
     /* probabilità: totale portafoglio, non completato, scadenza futura */
     let prob='';
     if(goalIsPf(g)&&st.progress<100&&ml>0&&target>0){
@@ -15314,7 +15716,7 @@ function openGoal(id){
   $('#gTarget').value=fnum(g&&g.target!=null?g.target:'');
   $('#gTargetDate').value=g?(g.targetDate||''):'';
   $('#gStartDate').value=g?(g.startDate||todayISO()):todayISO();
-  $('#gMode').value=g&&(g.mode==='manual'||g.mode==='emergency')?g.mode:'portfolio';
+  $('#gMode').value=g&&(g.mode==='manual'||g.mode==='emergency'||g.mode==='pension')?g.mode:'portfolio';
   $('#gManual').value=fnum(g&&g.manual!=null?g.manual:'');
   $('#gManualWrap').style.display=$('#gMode').value==='manual'?'block':'none';
   /* versamento: finché non lo tocchi segue il default della modalità e si
@@ -15330,7 +15732,7 @@ function openGoal(id){
   $('#ovGoal').classList.add('on');
   setTimeout(()=>{ if(!g)$('#gName').focus(); },90);
 }
-const goalPacDefault=mode=>mode==='manual'||mode==='emergency'?0:num((S.settings.sim||simDefaults()).pac);
+const goalPacDefault=mode=>mode==='manual'||mode==='emergency'||mode==='pension'?0:num((S.settings.sim||simDefaults()).pac);
 function saveGoal(){
   const name=$('#gName').value.trim();
   if(!name){ toast('Give the goal a name','err'); $('#gName').focus(); return; }
@@ -15846,8 +16248,15 @@ function restoreBackup(file){
       toast('Invalid file: the positions list is missing','err'); return;
     }
     const n=data.positions.length;
-    if(!confirm('Restore the backup? The '+S.positions.length+' current positions will be replaced by '+n+'.'))return;
+    /* come applyRemote(): un backup senza la chiave dei fondi pensione viene da
+       una versione vecchia e lascia quelli di qui; un elenco, anche vuoto, vale */
+    const pens=Array.isArray(S.pensions)?S.pensions:[], keepPens=!Array.isArray(data.pensions);
+    const funds=k=>k+(k===1?' pension fund':' pension funds');
+    if(!confirm('Restore the backup? The '+S.positions.length+' current positions will be replaced by '+n+'.'+
+      (!pens.length?'':keepPens?' The backup has no pension data: your '+funds(pens.length)+' will be kept.'
+        :' Your '+funds(pens.length)+' will be replaced by '+data.pensions.length+'.')))return;
     S=Object.assign(blankState(),data);
+    if(keepPens)S.pensions=pens;
     S.settings=Object.assign(blankState().settings,data.settings||{});
     S.fx=Object.assign({EUR:1},data.fx||{});
     normalizeState();
@@ -15968,7 +16377,11 @@ function queueCloudPush(){
   pushTimer=setTimeout(pushCloud,1500);
 }
 function applyRemote(remote){
+  /* un cloud salvato da una versione senza fondi pensione non ha la chiave:
+     restano quelli di qui. Un elenco vuoto invece vale: li hanno tolti di là */
+  const pens=S.pensions;
   S=Object.assign(blankState(),remote);
+  if(!Array.isArray(remote.pensions)&&Array.isArray(pens))S.pensions=pens;
   S.settings=Object.assign(blankState().settings,remote.settings||{});
   S.fx=Object.assign({EUR:1},remote.fx||{});
   /* come all'avvio e nel ripristino del backup: i dati di un'altra versione
@@ -16957,6 +17370,7 @@ function renderPage(k){
   else if(k==='simulatore'){ renderSim(); }
   else if(k==='storico'){ renderHistory(); }
   else if(k==='obiettivi'){ renderGoals(); }
+  else if(k==='pensione'){ renderPension(); }
   else if(k==='impostazioni'){ renderSettings(); }
   else if(k==='castello'){ renderCastle(); }
 }
@@ -17455,6 +17869,27 @@ function wire(){
   });
   $('#gPac').addEventListener('input',e=>{ e.target.dataset.auto=''; });
 
+  /* --- fondi pensione --- */
+  $('#btnAddPension').addEventListener('click',()=>openPension(null));
+  $('#pg-pensione').addEventListener('click',e=>{
+    const b=e.target.closest('[data-pen]'); if(!b)return;
+    const a=b.getAttribute('data-pen'), id=b.getAttribute('data-id');
+    if(a==='add')openPension(null);
+    else if(a==='edit')openPension(id);
+    else if(a==='contrib')openContrib(id,b.getAttribute('data-c'));
+  });
+  $('#penAddLine').addEventListener('click',addPensionLine);
+  $('#penLines').addEventListener('input',e=>{
+    const k=e.target.getAttribute('data-pf'); if(k)pensionLineInput(+e.target.getAttribute('data-i'),k,e.target.value);
+  });
+  $('#penLines').addEventListener('click',e=>{
+    const b=e.target.closest('[data-pdel]'); if(b)removePensionLine(+b.getAttribute('data-pdel'));
+  });
+  $('#penSave').addEventListener('click',savePension);
+  $('#penDelete').addEventListener('click',()=>{ if(UI.editPen!=null)deletePension(UI.editPen); });
+  $('#pcSave').addEventListener('click',saveContrib);
+  $('#pcDelete').addEventListener('click',deleteContrib);
+
   /* --- import CSV --- */
   $('#csvParse').addEventListener('click',csvRead);
   $('#csvImport').addEventListener('click',csvDoImport);
@@ -17597,6 +18032,7 @@ $('#chipTxAll').innerHTML=ic('fx',17);
 $('#btnSnap').querySelector('.ic').innerHTML=ic('plus',15);
 $('#btnBench').querySelector('.ic').innerHTML=ic('refresh',15);
 $('#btnAddGoal').querySelector('.ic').innerHTML=ic('plus',15);
+$('#btnAddPension').querySelector('.ic').innerHTML=ic('plus',15);
 $('#chipImp').innerHTML=ic('inbox',17);
 $('#chipCtr').innerHTML=ic('fx',17);
 $('#chipBackup').innerHTML=ic('db',17);
