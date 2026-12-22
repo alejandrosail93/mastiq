@@ -1736,6 +1736,13 @@ tbody tr.sc-row.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
    e, accanto se c'è posto, le due probabilità */
 .mc-out{display:flex;flex-wrap:wrap;gap:14px 32px;align-items:flex-start}
 #pg-simulatore .kv .v{white-space:nowrap}
+/* fondi pensione nei parametri: staccati dal resto, che riguarda il portafoglio */
+.sim-pen{margin-top:18px;padding-top:16px;border-top:1px solid var(--line-soft)}
+.sim-pen .kv{align-items:center}
+.sim-pen #sPenFunds{margin:-4px 0 14px}
+.sim-res{margin-top:22px}
+/* risultati nascosti: "Real net" resta l'ultima riga della card, senza bordo */
+#pg-simulatore .kv:has(+.sim-res[hidden]){border-bottom:0}
 .mc-tblw{flex:1 1 440px;min-width:0}
 .mc-prob{flex:1 1 260px;min-width:0}
 .mc-tbl th,.mc-tbl td{padding:9px 8px}
@@ -1796,6 +1803,11 @@ tbody tr.sc-row.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .pen{padding:20px}
 .pen-hd{display:flex;align-items:flex-start;gap:12px}
 .pen-hd .nm{flex:1;min-width:0;font-size:15px;font-weight:730;overflow-wrap:anywhere}
+.pen-nm{display:flex;align-items:center;gap:9px}
+.pen-nm>span{min-width:0;overflow-wrap:anywhere}
+.pen-nm>input{flex:1;min-width:0}
+.pen-nm>span:empty{display:none}
+.pen-nm .tl-logo{margin:0}
 .pen-hd .d{font-size:12px;font-weight:500;color:var(--muted);margin-top:2px}
 .pen-v{font-size:24px;font-weight:750;letter-spacing:-.6px;margin-top:12px}
 .pen-rows{display:grid;gap:5px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft);font-size:13px}
@@ -1828,6 +1840,8 @@ tbody tr.sc-row.on td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .pen-lf .field{margin:0}
 .pen-lf .field input{background:var(--surface)}
 .pen-lf .rowbtn{margin-bottom:6px}
+.pen-src{display:flex;flex-wrap:wrap;gap:10px 22px}
+.pen-to{font-weight:700;margin-bottom:14px}
 .pen-prev{font-size:12px;color:var(--ink-soft);margin-top:8px;overflow-wrap:anywhere}
 @media(max-width:560px){
   .pen-tbl thead th,.pen-tbl tbody td{padding-left:4px;padding-right:4px}
@@ -2991,6 +3005,23 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
                 <div class="slider-ends"><span>Front-loaded</span><span>Back-loaded</span></div>
               </div>
               <button class="btn btn-ghost btn-sm" id="sUseCur">Use current portfolio value</button>
+              <div class="sim-pen" id="sPenBox" hidden>
+                <div class="field"><label class="chk"><input type="checkbox" id="sPenOn"> Include pension funds</label></div>
+                <div id="sPenOpts" hidden>
+                  <div id="sPenFunds"></div>
+                  <div class="field"><label for="sPenPac">Monthly contribution to pension funds</label><input id="sPenPac" type="text" inputmode="decimal" placeholder="automatic">
+                    <div class="hint" id="sPenPacSrc"></div></div>
+                  <div class="field">
+                    <div class="slider-head"><label for="sPenRate" style="margin:0">Expected annual return of the funds</label><b id="sPenRateLbl">4%</b></div>
+                    <input id="sPenRate" class="range" type="range" min="0" max="15" step="0.5" value="4">
+                    <div class="hint">È un'ipotesi tua, non un dato dei fondi. Le quote sono già al netto di costi e imposte sui rendimenti: qui non si tolgono né TER né imposta sulle plusvalenze. Durata e inflazione sono quelle qui sopra.</div>
+                  </div>
+                  <div class="field"><label for="sPenTax">Exit tax %</label><input id="sPenTax" type="text" inputmode="decimal" placeholder="15">
+                    <div class="hint">Da 9 a 23%: si applica solo ai versamenti, mai al guadagno.</div></div>
+                  <div class="field"><label for="sPenBase">Contributions taxed on exit</label><input id="sPenBase" type="text" inputmode="decimal" placeholder="automatic">
+                    <div class="hint" id="sPenBaseSrc"></div></div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3002,8 +3033,10 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
               <div class="big-sub" id="sSub"></div>
               <div class="chart-host" id="sChart" style="margin-top:16px"></div>
               <div class="legend-line">
-                <span><span class="sw" style="background:var(--accent)"></span>with returns</span>
-                <span><span class="sw dash"></span>contributions only</span>
+                <span><span class="sw" style="background:var(--accent)"></span><span id="sLegPf">with returns</span></span>
+                <span><span class="sw dash"></span><span id="sLegBase">contributions only</span></span>
+                <span id="sLegPen" hidden><span class="sw" style="background:var(--gold)"></span>pension funds</span>
+                <span id="sLegTot" hidden><span class="sw" style="background:var(--ink)"></span>total</span>
               </div>
               <div class="kv" style="margin-top:14px"><span class="k">Capital contributed</span><span class="v num mask" id="sInvested">€ 0</span></div>
               <div class="kv"><span class="k">Investment gains</span><span class="v num up mask" id="sGain">€ 0</span></div>
@@ -3014,6 +3047,14 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
               <div class="kv"><span class="k">Net value</span><span class="v num mask" id="sNet">€ 0</span></div>
               <div class="kv"><span class="k">Real value (today's purchasing power)</span><span class="v num mask" id="sRealFinal">€ 0</span></div>
               <div class="kv"><span class="k">Real net</span><span class="v num mask" id="sRealNet">€ 0</span></div>
+              <div class="sim-res" id="sPenRes" hidden>
+                <div class="slider-head"><div class="sec-t" style="margin:0">With pension funds</div><span class="pen-none" id="sPenSub"></span></div>
+                <div class="kv"><span class="k">Portfolio (net)</span><span class="v num mask" id="sPenPf">€ 0</span></div>
+                <div class="kv"><span class="k">Pension funds (net)</span><span class="v num mask" id="sPenNet">€ 0</span></div>
+                <div class="kv"><span class="k">Total net</span><span class="v num mask" id="sPenTot">€ 0</span></div>
+                <div class="kv"><span class="k">Total real net</span><span class="v num mask" id="sPenReal">€ 0</span></div>
+                <div class="note mt18" id="sPenNote"></div>
+              </div>
             </div>
           </div>
         </div>
@@ -3037,6 +3078,7 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
               </div>
             </div>
             <div class="note mt18" id="sMcNote"></div>
+            <div class="note mt18" id="sMcPen" hidden>Questi scenari riguardano <b>solo il portafoglio</b>: i fondi pensione non sono compresi.</div>
           </div>
         </div>
       </section>
@@ -3385,10 +3427,14 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
   <div class="mh"><h3 id="penTitle">Add fund</h3><button class="x" data-close></button></div>
   <div class="mb">
     <div class="frow">
-      <div class="field"><label for="penName">Name</label><input id="penName" placeholder="e.g. Pension fund"></div>
+      <div class="field"><label for="penName">Name</label><div class="pen-nm"><span id="penLogo"></span><input id="penName" placeholder="e.g. Pension fund"></div></div>
       <div class="field"><label for="penDate">Value date</label><input id="penDate" type="date"></div>
     </div>
     <div class="note" style="margin-bottom:15px">La data è quella a cui si riferiscono quote e valore quota: i versamenti successivi restano <b>in attesa di quote</b>. In questi campi un punto solo è decimale, come la virgola: «22.321» vale 22,321. L'anteprima sotto ogni comparto mostra come è stato letto il numero.</div>
+    <div class="field"><div class="pen-src">
+      <label class="chk"><input type="checkbox" id="penEmployer"> Company contribution</label>
+      <label class="chk"><input type="checkbox" id="penTfr"> TFR</label></div></div>
+    <div class="note" id="penSrcNote" style="margin-bottom:15px" hidden></div>
     <div class="sec-t" style="margin:0 0 9px">Sub-funds</div>
     <div id="penLines"></div>
     <button type="button" class="btn btn-soft btn-sm" id="penAddLine">＋ Sub-fund</button>
@@ -3404,18 +3450,18 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
 <div class="ov" id="ovContrib"><div class="modal" style="max-width:460px">
   <div class="mh"><h3 id="pcTitle">Add contribution</h3><button class="x" data-close></button></div>
   <div class="mb">
+    <div class="pen-nm pen-to" id="pcFund"></div>
     <div class="field"><label for="pcDate">Date</label><input id="pcDate" type="date"></div>
     <div id="pcNew">
-      <div class="frow3">
+      <div class="frow3" id="pcAmounts">
         <div class="field"><label for="pcOwn">You</label><input id="pcOwn" type="text" inputmode="decimal" placeholder="0"></div>
-        <div class="field"><label for="pcEmployer">Company</label><input id="pcEmployer" type="text" inputmode="decimal" placeholder="0"></div>
-        <div class="field"><label for="pcTfr">TFR</label><input id="pcTfr" type="text" inputmode="decimal" placeholder="0"></div>
+        <div class="field" id="pcEmployerF"><label for="pcEmployer">Company</label><input id="pcEmployer" type="text" inputmode="decimal" placeholder="0"></div>
+        <div class="field" id="pcTfrF"><label for="pcTfr">TFR</label><input id="pcTfr" type="text" inputmode="decimal" placeholder="0"></div>
       </div>
-      <div class="note" style="margin-bottom:0">Ogni importo compilato diventa un versamento con la sua fonte. Lascia vuoti gli altri.</div>
+      <div class="note" id="pcNote" style="margin-bottom:0">Ogni importo compilato diventa un versamento con la sua fonte. Lascia vuoti gli altri.</div>
     </div>
     <div class="frow" id="pcEdit" style="display:none">
-      <div class="field"><label for="pcSource">Source</label><select id="pcSource">
-        <option value="own">You</option><option value="employer">Company</option><option value="tfr">TFR</option></select></div>
+      <div class="field"><label for="pcSource">Source</label><select id="pcSource"></select></div>
       <div class="field"><label for="pcAmount">Amount</label><input id="pcAmount" type="text" inputmode="decimal"></div>
     </div>
   </div>
@@ -3923,6 +3969,20 @@ function isinValid(s){
 function simDefaults(){
   return {init:10000,pac:300,years:20,rate:7,infl:2,retSkew:0,pacSkew:0,vol:null,seed:42,
     ter:0,taxBase:null};
+}
+/* Fondi pensione nel Simulatore, in percentuale. Stanno fuori da `sim`, che
+   vale anche per gli Obiettivi e tiene solo numeri. pac null = automatico, la
+   media degli ultimi 12 mesi; taxBase null = tutti i versamenti registrati. */
+function simPensionDefaults(){ return {on:false,pac:null,rate:4,exitTax:15,taxBase:null}; }
+/* Impostazioni salvate (o un testo appena scritto in un campo) nei limiti;
+   ciò che manca o non si legge torna al default. */
+function simPensionCfg(st){
+  const d=simPensionDefaults(), o=st&&st.simPension&&typeof st.simPension==='object'?st.simPension:{};
+  const LIM={pac:[0,Infinity],rate:[0,15],exitTax:[9,23],taxBase:[0,Infinity]}, v={on:o.on===true};
+  Object.keys(LIM).forEach(k=>{
+    v[k]=o[k]==null||!/\d/.test(String(o[k]))?d[k]:Math.max(LIM[k][0],Math.min(LIM[k][1],num(o[k])));
+  });
+  return v;
 }
 /* Parametri della pagina Regole (checklist di acquisto e vendita). Per tier:
    tetto di peso del singolo titolo (null = nessun tetto) e totale minimo dei
@@ -4698,6 +4758,12 @@ function normalizeState(){
     });
     if(JSON.stringify(v)!==JSON.stringify(S.settings.sim)){ S.settings.sim=v; dirty=true; }
   }
+  /* fondi pensione nel Simulatore: assente = default (simPensionCfg), si
+     scrive solo quando l'utente tocca l'interruttore o un campo */
+  if(S.settings&&S.settings.simPension!==undefined){
+    const v=simPensionCfg(S.settings);
+    if(JSON.stringify(v)!==JSON.stringify(S.settings.simPension)){ S.settings.simPension=v; dirty=true; }
+  }
   /* parametri della pagina Regole: come le ipotesi del Simulatore, chiavi
      mancanti dai default e numeri nei limiti (rulesCfg) */
   if(S.settings&&S.settings.rules!==undefined){
@@ -4907,6 +4973,8 @@ const LOGO_SVG={
 "bending-spoons":"<svg width=\"56\" height=\"56\" viewBox=\"0 0 56 56\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"url(#bending-spoons-a)\" d=\"M0 0h56v56H0z\"/><path d=\"M48 28.14A11.04 11.04 0 0 1 37.07 39h-.15c-2.59 0-5.08-.89-7.04-2.64l-5.24-4.86-.06-.05-.07-.06-.06-.04a2.2 2.2 0 0 0-2.31-.15c-.98.52-1.86 1.01-2.92 1.04h-.1a4.23 4.23 0 0 1-4.24-4.1v-.1c0-2.33 1.9-4.22 4.24-4.22h.1c.98.03 1.88.38 2.59.96l.07.06 9.95 9.24.07.06a7.44 7.44 0 0 0 5.02 1.87h.1A8.04 8.04 0 0 0 45 28.1V28a8.04 8.04 0 0 0-7.96-8h-.1a6.24 6.24 0 0 0-3.97 1.21.47.47 0 0 1-.61-.03l-1.87-1.82A9.24 9.24 0 0 1 36.92 17h.15A11.04 11.04 0 0 1 48 28v.14Z\" fill=\"#fff\"/><path d=\"M8 27.86A11.04 11.04 0 0 1 18.93 17h.15c2.59 0 5.08.89 7.04 2.64l5.24 4.86.06.05.07.06.06.04a2.2 2.2 0 0 0 2.31.15c.98-.52 1.86-1.01 2.92-1.04h.1c2.3 0 4.18 1.82 4.24 4.1v.1c0 2.33-1.9 4.22-4.24 4.22h-.1a4.24 4.24 0 0 1-2.59-.96l-.07-.06-9.95-9.24-.07-.06a7.43 7.43 0 0 0-5.02-1.87h-.1A8.04 8.04 0 0 0 11 27.9V28a8.04 8.04 0 0 0 7.96 8 6.6 6.6 0 0 0 3.3-.72c.27-.14.52-.3.76-.5.2-.14.46-.12.62.04l1.87 1.82c-.56.46-1.13.9-1.77 1.25a9.65 9.65 0 0 1-4.82 1.1A11.04 11.04 0 0 1 8 28v-.14Z\" fill=\"#fff\"/><defs><linearGradient id=\"bending-spoons-a\" x1=\"10.42\" y1=\"9.71\" x2=\"68.15\" y2=\"76.02\" gradientUnits=\"userSpaceOnUse\"><stop stop-color=\"#1A1E21\"/><stop offset=\"1\" stop-color=\"#06060A\"/><\/linearGradient><\/defs><\/svg>",
 "scalable-capital":"<svg width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"15.75\" fill=\"#101112\"/><path fill=\"#28EBCF\" fill-rule=\"evenodd\" d=\"M18.5 47.92C17.61 47.73 16.76 47.07 16.36 46.25C15.99 45.5 16 45.72 16 40.15L16 35.18L18.38 37.55C24.26 43.42 25.95 45.31 26.76 46.92C26.94 47.27 27.2 47.9 27.2 47.98C27.2 47.99 25.32 48 23.01 48C19.63 47.99 18.76 47.98 18.5 47.92zM35.18 47.94C34.83 46.96 34.44 46.26 33.66 45.25C32.53 43.81 31.86 43.11 24.5 35.73C17.43 28.64 17.52 28.73 16.96 27.71C16.29 26.48 15.95 25 16.02 23.55C16.19 19.85 18.86 16.8 22.53 16.12C22.98 16.03 23.31 16.03 25.92 16.03L28.81 16.03L28.97 16.45C29.4 17.6 30.29 18.82 32.19 20.89C32.53 21.27 35.82 24.59 39.5 28.28C46.57 35.36 46.48 35.27 47.04 36.29C48.44 38.84 48.29 42.08 46.65 44.5C45.47 46.24 43.77 47.38 41.62 47.86C41.15 47.96 41 47.97 38.16 47.99C35.75 48 35.2 47.99 35.18 47.94zM44.65 25.47C42.82 23.63 41 21.77 40.6 21.35C38.73 19.35 37.77 18.13 37.24 17.07C37.06 16.73 36.8 16.1 36.8 16.02C36.8 16.01 38.67 16 40.96 16C45.63 16 45.51 15.99 46.25 16.36C46.84 16.65 47.35 17.16 47.64 17.75C48.01 18.5 48 18.29 47.99 23.85L47.98 28.81L44.65 25.47z\"/><\/svg>",
 "revolut":"<svg width=\"64\" height=\"64\" viewBox=\"0 0 64 64\" xmlns=\"http://www.w3.org/2000/svg\"><rect width=\"64\" height=\"64\" rx=\"14.72\" fill=\"#000000\"/><path fill=\"#FFFFFF\" fill-rule=\"evenodd\" d=\"M16.82 53.69C16.79 53.66 16.77 46.34 16.77 37.41C16.77 24.88 16.79 21.16 16.85 21.1C16.97 20.98 24.65 20.98 24.76 21.1C24.88 21.22 24.88 53.53 24.76 53.65C24.7 53.71 23.72 53.73 20.77 53.73C18.62 53.73 16.84 53.71 16.82 53.69zM41.77 53.61C41.69 53.55 40.04 51.29 38.11 48.6C36.18 45.91 33.28 41.89 31.68 39.67C30.08 37.45 28.73 35.56 28.69 35.47C28.63 35.36 28.61 34.46 28.63 32.03C28.65 28.86 28.65 28.73 28.78 28.64C28.89 28.56 29.56 28.54 32.89 28.54C35.27 28.54 37.1 28.51 37.44 28.47C38.19 28.38 39.12 28.07 39.73 27.71C40.36 27.34 41.31 26.39 41.68 25.75C43 23.52 42.62 20.79 40.75 18.94C39.98 18.18 39.22 17.74 38.16 17.44L37.61 17.28L27.28 17.27C19.91 17.25 16.93 17.22 16.86 17.17C16.72 17.05 16.73 10.46 16.87 10.34C16.94 10.28 19.49 10.26 27.87 10.29C37.52 10.31 38.86 10.33 39.53 10.43C42.35 10.85 44.48 11.89 46.37 13.79C49.13 16.55 50.62 20.45 50.25 23.92C49.84 27.72 47.69 31.34 44.66 33.36C43.17 34.36 41.46 35 39.33 35.35C38.84 35.43 38.43 35.52 38.42 35.57C38.41 35.61 41.31 39.68 44.87 44.62C48.43 49.57 51.34 53.64 51.34 53.67C51.34 53.71 49.38 53.73 46.62 53.73C42.23 53.73 41.9 53.72 41.77 53.61z\"/><\/svg>",
+"cometa":"data:image/png;base64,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",
+"amundi-pension":"data:image/png;base64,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",
 "ishares":"<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#1DA8DC\" d=\"M0 0h18v18H0z\"/><path d=\"M8 5V3h2v2H8Zm0 10V6h2v9H8Z\"/><\/svg>",
 "amundi":"<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#019DE0\" d=\"M0 0h18v18H0z\"/><path d=\"M6.21 5h-.93L3 11h1.05l.45-1.17H7L7.45 11h1.04L6.21 5ZM4.9 8.7l.84-2.3.86 2.3H4.9ZM9.9 6H9v5h1V7.45c.15-.18.48-.33.79-.37.2-.02.4 0 .52.12.18.2.19.64.19.77V11h1V7.37c.2-.15.49-.31.77-.34.18-.02.36 0 .5.13.23.19.23.61.23.8V11h1V8.04c0-.52-.06-1.17-.44-1.6a1.56 1.56 0 0 0-1.1-.44c-.47.02-.91.19-1.3.5-.17-.22-.5-.42-.85-.48a1.72 1.72 0 0 0-1.37.48L9.9 6ZM15 12H3v1h12v-1Z\" fill=\"#fff\"/><\/svg>",
 "invesco":"<svg width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" xmlns=\"http://www.w3.org/2000/svg\"><path fill=\"#000AD2\" d=\"M0 0h18v18H0z\"/><path d=\"m10.99 12.05-.45.47-.43-.47-.23-.73-.66-.24v-.46h-.44l-.22 1.16.23.75-1.01.47-.31-.47.21-.47v-.5h-.66l-.88.97-.66-.22v-.98l-1.15-.19-.83.48-.5-.23v-.99l.45-.23 1.76-.93.26.23.66-.7V8.3l.88-.93.44-1 .66-1.15L9.2 5h.44v.45l.88.93v.99l1.38 1.38 1.33.93.66.23.23.7.88.45-.44.47h-.44v-.47l-.66-.22-1.11-1.15-.88-.47-.94-1.4-.43-.45.21-.75-.66-.7-.45.46v1l-.42.45.88.92-.45.48.9.92v.47l.43.92H11l.49-.47-.23-.23-.27-.7h.5l.43.93.45.47-1.37.5Z\" fill=\"#fff\"/><\/svg>",
@@ -4979,6 +5047,8 @@ const LOGO_MAP=[
 {k:"bending-spoons",n:["BENDING SPOONS"],t:[]},
 {k:"scalable-capital",n:["SAVINGS"],t:[],p:"Scalable Capital"},
 {k:"revolut",n:["SAVINGS"],t:[],p:"Revolut"},
+{k:"cometa",n:["COMETA","FONDO COMETA","FONDO PENSIONE COMETA"],t:[]},
+{k:"amundi-pension",n:["AMUNDI CORE PENSION","CORE PENSION"],t:[]},
 {k:"ishares",n:["ISHARES"],t:[]},
 {k:"amundi",n:["AMUNDI"],t:[]},
 {k:"invesco",n:["INVESCO"],t:[]},
@@ -5040,6 +5110,7 @@ function logoSrc(o){
   if(own)return own;
   const k=logoKey(o);
   if(!k||!LOGO_SVG[k])return null;
+  if(/^data:/.test(LOGO_SVG[k]))return LOGO_SVG[k];   /* un PNG è già un data URI */
   if(!LOGO_URI.has(k))LOGO_URI.set(k,'data:image/svg+xml,'+encodeURIComponent(LOGO_SVG[k]));
   return LOGO_URI.get(k);
 }
@@ -13832,14 +13903,19 @@ function simulate(){
   $('#sUseTer').disabled=!PT;
   $('#sUseTer').textContent='Use portfolio TER'+(PT?': '+nf(PT.ter,2)+'% · on '+nf(PT.coveragePct,0)+'% of capital':'');
 
+  /* fondi pensione, se inclusi: due linee in più, i numeri qui sopra restano
+     quelli del solo portafoglio */
+  const pen=renderSimPension(p,r);
+  const tipRow=(l,v)=>'<div style="color:var(--muted);font-weight:600;font-size:11.5px;margin-top:2px">'+l+' <span class="mask">'+money0(v)+'</span></div>';
   /* linea tratteggiata: solo capitale versato, senza rendimento */
   const base=r.base;
   Chart.area($('#sChart'),r.pts,{
     height:210,padR:50,color:'var(--accent)',
-    extra:[{pts:base,color:'var(--muted)',dash:'5 4'}],
+    extra:[{pts:base,color:'var(--muted)',dash:'5 4'}].concat(pen?
+      [{pts:pen.pts,color:'var(--gold)',width:2},{pts:pen.total,color:'var(--ink)',width:2}]:[]),
     fmtY:simFmtY, fmtX:t=>t===0?'today':'+'+t+'y', fmtTipX:simTipX,
-    fmtTip:(q,i)=>'<span class="mask">'+money0(q.v)+'</span><div style="color:var(--muted);font-weight:600;font-size:11.5px;margin-top:2px">contributed <span class="mask">'+
-      money0(base[i]?base[i].v:0)+'</span></div>',
+    fmtTip:(q,i)=>'<span class="mask">'+money0(q.v)+'</span>'+tipRow('contributed',base[i]?base[i].v:0)+
+      (pen?tipRow('pension funds',pen.pts[i].v)+tipRow('total',pen.total[i].v):''),
     emptyTitle:'Set a duration',
     emptyText:'A horizon of at least 2 years is needed to draw the projection.'
   });
@@ -13885,7 +13961,66 @@ function simulateMC(){
 }
 function renderSim(){
   UI.simPf=undefined;
-  simFill(); simulate(); simulateMC();
+  simFill(); simPensionFill(); simulate(); simulateMC();
+}
+
+/* --- fondi pensione nel Simulatore -----------------------------------------
+   Si aggiungono alla proiezione solo qui: simParams() non li conosce, così
+   Monte Carlo e probabilità degli Obiettivi restano sul portafoglio. */
+const SIM_PEN_FIELDS={sPenPac:'pac',sPenRate:'rate',sPenTax:'exitTax',sPenBase:'taxBase'};
+/* settings → campi, come simFill() */
+function simPensionFill(){
+  const c=simPensionCfg(S.settings), act=document.activeElement;
+  $('#sPenOn').checked=c.on;
+  Object.keys(SIM_PEN_FIELDS).forEach(id=>{
+    const el=$('#'+id), v=c[SIM_PEN_FIELDS[id]];
+    if(el!==act)el.value=v==null?'':el.type==='range'?String(v):fnum(v);
+  });
+}
+/* un campo o l'interruttore → settings; vuoto torna al default */
+function simPensionStore(k,v){
+  S.settings.simPension=simPensionCfg({simPension:Object.assign({},S.settings.simPension,{[k]:v})}); save();
+}
+/* Fondi, valori automatici, avvisi e risultati. `p` e `r` sono parametri e
+   proiezione del portafoglio. Restituisce le linee per il grafico, null se i
+   fondi non ci sono o non sono inclusi. */
+function renderSimPension(p,r){
+  const fs=S.pensions||[], c=simPensionCfg(S.settings), on=c.on&&fs.length>0;
+  $('#sPenBox').hidden=!fs.length;
+  ['#sPenOpts','#sPenRes','#sLegPen','#sLegTot','#sMcPen'].forEach(s=>{ $(s).hidden=!on; });
+  $('#sLegPf').textContent=on?'portfolio, with returns':'with returns';
+  $('#sLegBase').textContent=on?'portfolio, contributions only':'contributions only';
+  if(!on)return null;
+  const m=v=>'<span class="mask">'+money0(v)+'</span>';
+  const paid=fs.map(pensionPaid), value=pensionTotal(fs), pending=paid.reduce((a,x)=>a+x.pending,0);
+  const all=paid.reduce((a,x)=>a+x.total,0)+pending, avg=pensionMonthlyAvg(fs,todayISO());
+  const q=pensionProjection({value:value,pending:pending,pac:c.pac==null?avg.avg:c.pac,years:p.years,
+    rate:c.rate/100,infl:p.infl,exitTax:c.exitTax/100,taxBase:c.taxBase==null?all:c.taxBase});
+  /* senza la data del valore tutti i versamenti risultano in attesa: se il
+     fondo ha già delle quote, contano due volte */
+  const undated=fs.filter((f,i)=>!parseDateIT(f.valueDate)&&pensionValue(f)>0&&paid[i].pending>0);
+  $('#sPenFunds').innerHTML=fs.map(f=>'<div class="kv"><span class="k pen-nm">'+pensionNameHTML(f,22)+
+      '</span><span class="v num mask">'+money0(pensionValue(f))+'</span></div>').join('')+
+    (pending>0?'<div class="kv"><span class="k">Awaiting units</span><span class="v num mask">'+money0(pending)+'</span></div>':'')+
+    (undated.length?'<div class="note warn mt18"><b>Manca la data del valore</b> per '+undated.map(f=>esc(f.name)||'Fund').join(', ')+
+      ': i suoi versamenti risultano tutti in attesa di quote e si sommano al valore. Aggiungila nella pagina Pension.</div>':'');
+  $('#sPenPacSrc').innerHTML=c.pac!=null?'Scritto a mano. Lascia vuoto per la media degli ultimi 12 mesi: '+m(avg.avg)+'.':
+    'Automatico: '+m(avg.avg)+' al mese, la media degli ultimi 12 mesi su tutti i fondi e tutte le fonti.'+
+    (avg.short?' <b>Attenzione:</b> i versamenti registrati coprono meno di 12 mesi, ma la somma è divisa comunque per 12: '+
+      'la media può essere più bassa di quella vera. Se serve, scrivi tu l\'importo.':'');
+  $('#sPenRateLbl').textContent=nf(c.rate,1)+'%';
+  $('#sPenBaseSrc').innerHTML=(c.taxBase!=null?'Scritto a mano. Lascia vuoto per usare tutti i versamenti registrati: ':
+    'Automatico: tutti i versamenti registrati, ')+m(all)+'. Quelli futuri si aggiungono da soli.';
+  $('#sPenSub').textContent=nf(c.rate,1)+'% a year';
+  $('#sPenPf').textContent=money0(r.net);
+  $('#sPenNet').textContent=money0(q.net);
+  $('#sPenTot').textContent=money0(r.net+q.net);
+  $('#sPenReal').textContent=money0(r.realNet+q.realNet);
+  $('#sPenNote').innerHTML='I fondi partono da '+m(q.init)+' e arrivano a '+m(q.final)+' lordi; l\'imposta in uscita stimata è '+m(q.tax)+
+    ', il '+nf(c.exitTax,c.exitTax%1?1:0)+'% di '+m(q.taxed)+' di versamenti. Le linee del grafico sono al lordo delle imposte. '+
+    '<b>Questi soldi non sono disponibili prima della pensione</b>, salvo i casi previsti dalla legge. '+
+    'Si suppone che i versamenti siano stati dedotti: quelli non dedotti non si tassano in uscita e vanno tolti da "Contributions taxed on exit".';
+  return {pts:q.pts,total:r.pts.map((x,i)=>({t:x.t,v:x.v+q.pts[i].v}))};
 }
 
 /* ==========================================================================
@@ -15221,6 +15356,7 @@ function renderBenchmark(){
 /* ==========================================================================
    12p. FONDI PENSIONE
    S.pensions = [{id, name, valueDate,
+     hasEmployer, hasTfr,                        fonti attive; assente = sì, "own" c'è sempre
      lines:[{id, name, units, unitValue}],       un comparto per riga
      contribs:[{id, date, source, amount}]}]     source: PENSION_SOURCES
    Non sono posizioni: restano fuori da T, pesi, tier, Rebalancing e TWR.
@@ -15291,6 +15427,34 @@ function pensionGain(fund){
   if(!paid||!ls.length||!(value>0)||ls.some(incomplete))return null;
   return value-paid;
 }
+/* Versamento mensile medio: tutti i fondi e tutte le fonti negli ultimi 12
+   mesi fino a `today` (AAAA-MM-GG) compreso, diviso sempre per 12. Fuori i
+   versamenti futuri, senza data o non positivi. `short`: il primo versamento
+   registrato ha meno di 12 mesi, quindi la media può essere troppo bassa. */
+function pensionMonthlyAvg(list,today){
+  const from=(+today.slice(0,4)-1)+today.slice(4);
+  let sum=0, first='';
+  (list||[]).forEach(f=>(f&&f.contribs||[]).forEach(c=>{
+    const d=parseDateIT(c.date), amt=pensionNum(c.amount);
+    if(!d||d>today||!(amt>0))return;
+    if(!first||d<first)first=d;
+    if(d>from)sum+=amt;
+  }));
+  return {avg:sum/12,sum:sum,first:first,short:!first||first>from};
+}
+/* Proiezione dei fondi, tassi in frazioni come in simCore. Parte dal valore
+   delle quote più i versamenti ancora in attesa. Niente TER né imposta sulla
+   plusvalenza: il valore quota è già al netto di entrambi. In uscita si
+   tassano solo i versamenti, quelli di `taxBase` più quelli futuri, mai più
+   del capitale che c'è. */
+function pensionProjection(p){
+  const init=(+p.value||0)+(+p.pending||0);
+  const r=simCore({init:init,pac:p.pac,years:p.years,rate:p.rate,infl:p.infl});
+  const taxed=Math.min(r.final,Math.max(0,+p.taxBase||0)+r.invested-init);
+  const tax=taxed*(+p.exitTax||0), net=r.final-tax;
+  return {init:init,pts:r.pts,final:r.final,taxed:taxed,tax:tax,net:net,
+    realNet:r.final>0?r.realFinal*net/r.final:0};
+}
 
 /* ==========================================================================
    12p-bis. PAGINA PENSION
@@ -15298,6 +15462,9 @@ function pensionGain(fund){
    Quote e valore quota passano da pensionNum(), gli importi da num().
    ========================================================================== */
 const PENSION_LBL={own:'You',employer:'Company',tfr:'TFR'};
+const PENSION_FLAG={employer:'hasEmployer',tfr:'hasTfr'};
+/* la fonte k è attiva nel fondo: solo un false scritto la spegne */
+const pensionHas=(f,k)=>!PENSION_FLAG[k]||!f||f[PENSION_FLAG[k]]!==false;
 const pensionById=id=>(S.pensions||[]).filter(f=>String(f.id)===String(id))[0]||null;
 /* quote e valori quota da leggere: "1.234,567" */
 const pensionFmt=v=>v==null?'—':Number(v).toLocaleString('it-IT',{maximumFractionDigits:3});
@@ -15316,6 +15483,9 @@ function pensionAmount(txt){
   const n=num(s);
   return /\d/.test(s)&&n>=0?(n||null):NaN;
 }
+/* nome del fondo col suo logo davanti; senza logo noto solo il nome */
+const pensionLogo=(name,size)=>logoOnlyHTML({name:name},size);
+const pensionNameHTML=(f,size)=>pensionLogo(f.name,size)+'<span>'+(esc(f.name)||'Fund')+'</span>';
 function pensionCard(f){
   const paid=pensionPaid(f), gain=pensionGain(f), vd=parseDateIT(f.valueDate), id=esc(f.id);
   const row=(k,v,cls,vc)=>'<div class="pen-r'+(cls?' '+cls:'')+'"><span class="k">'+k+'</span><span class="num mask'+(vc?' '+vc:'')+'">'+v+'</span></div>';
@@ -15335,12 +15505,14 @@ function pensionCard(f){
         '<span class="am mask">'+(amt===null?'—':money(amt))+'</span>'+
         '<button class="rowbtn" data-pen="contrib" data-id="'+id+'" data-c="'+esc(c.id)+'" title="Edit contribution" aria-label="Edit contribution">'+ic('edit',15)+'</button></div>';
     }).join('');
+  /* una fonte spenta resta in vista finché ha versamenti, in quote o in attesa */
+  const srcs=PENSION_SOURCES.filter(k=>pensionHas(f,k)||(f.contribs||[]).some(c=>c.source===k&&pensionNum(c.amount)>0));
   return '<div class="card pen">'+
-    '<div class="pen-hd"><div class="nm">'+(esc(f.name)||'Fund')+'<div class="d">Value date '+(vd?fmtDate(vd):'—')+'</div></div>'+
+    '<div class="pen-hd"><div class="nm"><div class="pen-nm">'+pensionNameHTML(f,26)+'</div><div class="d">Value date '+(vd?fmtDate(vd):'—')+'</div></div>'+
       '<button class="rowbtn" data-pen="edit" data-id="'+id+'" title="Edit fund" aria-label="Edit fund">'+ic('edit',15)+'</button></div>'+
     '<div class="pen-v num mask">'+money(pensionValue(f))+'</div>'+
     '<div class="pen-rows">'+row('Paid in',money(paid.total))+
-      PENSION_SOURCES.map(k=>row(PENSION_LBL[k],money(paid[k]),'src')).join('')+
+      srcs.map(k=>row(PENSION_LBL[k],money(paid[k]),'src')).join('')+
       (paid.pending>0?row('Awaiting units',money(paid.pending)):'')+
       row('Gain',gain==null?'—':flat?money(0):sgn(gain)+money(Math.abs(gain)),'',gain==null||flat?'':gain>0?'up':'down')+'</div>'+
     '<div class="sec-t">Sub-funds</div>'+
@@ -15379,10 +15551,23 @@ function openPension(id){
   $('#penTitle').textContent=f?'Edit fund':'Add fund';
   $('#penName').value=f?(f.name||''):'';
   $('#penDate').value=f?parseDateIT(f.valueDate):'';
+  $('#penEmployer').checked=pensionHas(f,'employer');
+  $('#penTfr').checked=pensionHas(f,'tfr');
   $('#penDelete').style.display=f?'':'none';
+  pensionLogoPreview(); pensionSrcNote();
   renderPensionLines();
   $('#ovPension').classList.add('on');
   setTimeout(()=>{ if(!f)$('#penName').focus(); },90);
+}
+function pensionLogoPreview(){ $('#penLogo').innerHTML=pensionLogo($('#penName').value,28); }
+/* spunta tolta con versamenti già registrati: non si cancella niente, e si dice */
+function pensionSrcNote(){
+  const f=UI.editPen==null?null:pensionById(UI.editPen), el=$('#penSrcNote');
+  const n=[['employer','#penEmployer'],['tfr','#penTfr']].filter(([k,s])=>!$(s).checked)
+    .map(([k])=>({k:k,n:(f&&f.contribs||[]).filter(c=>c.source===k).length})).filter(x=>x.n);
+  el.hidden=!n.length;
+  el.innerHTML=n.length?'Versamenti già registrati: '+n.map(x=>'<b>'+PENSION_LBL[x.k]+'</b> '+x.n).join(', ')+
+    '. Restano e continuano a contare: togliere la spunta nasconde solo il campo nei nuovi versamenti.':'';
 }
 const pensionNewLine=()=>({src:null,name:'',units:'',unitValue:''});
 const pensionLineNum=(d,k)=>pensionField(d[k],d.src?pensionNum(d.src[k]):null);
@@ -15433,7 +15618,11 @@ function savePension(){
     }
     lines.push(Object.assign({},d.src||{id:uid()},o));
   }
-  const f=Object.assign({},old||{id:uid(),contribs:[]},{name:name,valueDate:$('#penDate').value,lines:lines});
+  /* su un fondo già salvato la fonte si scrive solo se è cambiata */
+  const flags={};
+  [['employer','#penEmployer'],['tfr','#penTfr']].forEach(([k,s])=>{
+    const on=!!$(s).checked; if(!old||on!==pensionHas(old,k))flags[PENSION_FLAG[k]]=on; });
+  const f=Object.assign({},old||{id:uid(),contribs:[]},{name:name,valueDate:$('#penDate').value,lines:lines},flags);
   S.pensions=old?S.pensions.map(x=>x===old?f:x):(S.pensions||[]).concat([f]);
   save(); closeAll(); renderAll();
   toast(old?'Fund updated':'Fund added','ok');
@@ -15445,8 +15634,8 @@ function deletePension(id){
   S.pensions=S.pensions.filter(x=>x!==f);
   save(); closeAll(); renderAll(); toast('Fund deleted');
 }
-/* --- popup del versamento: tre importi per uno nuovo, fonte e importo per
-   modificarne uno --- */
+/* --- popup del versamento: un importo per fonte attiva per uno nuovo, fonte e
+   importo per modificarne uno --- */
 function openContrib(fundId,id){
   const f=pensionById(fundId); if(!f)return pensionGone();
   const c=id==null?null:(f.contribs||[]).filter(x=>String(x.id)===String(id))[0];
@@ -15455,6 +15644,16 @@ function openContrib(fundId,id){
   $('#pcTitle').textContent=c?'Edit contribution':'Add contribution';
   $('#pcDate').value=c?parseDateIT(c.date):todayISO();
   ['#pcOwn','#pcEmployer','#pcTfr'].forEach(s=>{ $(s).value=''; });
+  $('#pcFund').innerHTML=pensionNameHTML(f,24);
+  /* nuovo: i campi delle fonti attive (gli altri restano vuoti, quindi non si salvano) */
+  const emp=pensionHas(f,'employer'), tfr=pensionHas(f,'tfr'), n=1+emp+tfr;
+  $('#pcEmployerF').style.display=emp?'':'none';
+  $('#pcTfrF').style.display=tfr?'':'none';
+  $('#pcAmounts').className=n===3?'frow3':n===2?'frow':'';
+  $('#pcNote').style.display=n>1?'':'none';
+  /* modifica: le fonti attive più quella del versamento, anche se spenta */
+  $('#pcSource').innerHTML=PENSION_SOURCES.filter(k=>pensionHas(f,k)||(c&&c.source===k))
+    .map(k=>'<option value="'+k+'">'+PENSION_LBL[k]+'</option>').join('');
   $('#pcSource').value=c?c.source:'own';
   $('#pcAmount').value=c?fnum(c.amount):'';
   $('#pcNew').style.display=c?'none':'';
@@ -17826,6 +18025,13 @@ function wire(){
   /* --- simulatore --- */
   Object.keys(SIM_FIELDS).forEach(id=>
     $('#'+id).addEventListener('input',()=>{ simStore(id); simulate(); simQueueMC(); }));
+  /* fondi pensione: il Monte Carlo non li contiene, non si ricalcola. All'uscita
+     dal campo si rilegge il valore salvato, riportato nei limiti */
+  $('#sPenOn').addEventListener('change',e=>{ simPensionStore('on',e.target.checked); simulate(); });
+  Object.keys(SIM_PEN_FIELDS).forEach(id=>{
+    $('#'+id).addEventListener('input',e=>{ simPensionStore(SIM_PEN_FIELDS[id],e.target.value); simulate(); });
+    $('#'+id).addEventListener('blur',simPensionFill);
+  });
   /* il valore attuale contiene plusvalenze latenti: la base fiscale è il costo */
   $('#sUseCur').addEventListener('click',()=>{
     S.settings.sim.init=Math.round(T.value); S.settings.sim.taxBase=Math.round(T.cost);
@@ -17885,6 +18091,8 @@ function wire(){
   $('#penLines').addEventListener('click',e=>{
     const b=e.target.closest('[data-pdel]'); if(b)removePensionLine(+b.getAttribute('data-pdel'));
   });
+  $('#penName').addEventListener('input',pensionLogoPreview);
+  ['#penEmployer','#penTfr'].forEach(s=>$(s).addEventListener('change',pensionSrcNote));
   $('#penSave').addEventListener('click',savePension);
   $('#penDelete').addEventListener('click',()=>{ if(UI.editPen!=null)deletePension(UI.editPen); });
   $('#pcSave').addEventListener('click',saveContrib);
