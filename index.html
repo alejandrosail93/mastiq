@@ -15219,7 +15219,7 @@ function goalMC(g,sp,cur,months){
    intero (x1 e x2 fissi): il verde compare solo vicino al 100%. I colori non
    dipendono dallo stato, che sta nel badge. `gid` deve essere unico nel
    documento: con un id doppio in una pagina nascosta l'arco sparisce. */
-function goalArcSvg(progress,expected,gid){
+function goalArcSvg(progress,gid){
   const cx=110,cy=116,r=96;
   const frac=Math.max(0,Math.min(1,progress/100));
   const pt=(f,rad)=>{ const a=Math.PI*(1+f);
@@ -15230,15 +15230,11 @@ function goalArcSvg(progress,expected,gid){
      1e-6 assorbe la virgola mobile (32,3 può arrivare come 32,29999…); il
      tetto a 99,9 vale per i valori a un soffio da 100 */
   const val=nf(progress<100?Math.min(99.9,Math.trunc(progress*10+1e-6)/10):100,1);
-  const tick=expected>0&&expected<100, exp=nf(expected,0);
-  return '<svg viewBox="0 0 220 118" role="img" aria-label="'+val+'% reached, '+
-      (expected<100?'expected pace today: '+exp+'%':'deadline reached')+'">'+
+  return '<svg viewBox="0 0 220 118" role="img" aria-label="'+val+'% reached">'+
     '<defs><linearGradient id="'+gid+'" gradientUnits="userSpaceOnUse" x1="1" y1="0" x2="219" y2="0">'+
       [0,.33,.66,1].map((o,i)=>'<stop offset="'+o+'" style="stop-color:var(--arc-'+(i+1)+')"/>').join('')+
     '</linearGradient></defs>'+
     arc(1,'var(--surface-2)')+(frac>0?arc(frac,'url(#'+gid+')'):'')+
-    (tick?'<path d="M '+pt(expected/100,79)+' L '+pt(expected/100,109)+'" stroke="var(--ink)" stroke-width="2">'+
-      '<title>expected pace today: '+exp+'%</title></path>':'')+
     '<text x="110" y="78" text-anchor="middle" class="cap">reached</text>'+
     '<text x="110" y="112" text-anchor="middle" class="pc">'+val+'%</text>'+
   '</svg>';
@@ -15295,8 +15291,8 @@ function renderGoals(){
       '</div>'+
       '<div class="goal-val"><span class="cur num mask">'+money0(cur)+'</span>'+
         '<span class="tgt mask">of '+money0(target)+'</span></div>'+
-      '<div class="goal-arc">'+goalArcSvg(st.progress,st.expected,'goalGrad'+i)+
-        '<div class="exp">'+(st.expected<100?'expected '+nf(st.expected,0)+'%':'deadline reached')+'</div></div>'+
+      '<div class="goal-arc">'+goalArcSvg(st.progress,'goalGrad'+i)+
+        (st.expected<100?'':'<div class="exp">deadline reached</div>')+'</div>'+
       '<div class="goal-foot">'+
         '<span>Target <b>'+(g.targetDate?fmtDate(g.targetDate):'–')+'</b></span>'+
         (ml!=null?'<span><b>'+(ml>=12?nf(ml/12,1)+' years':Math.round(ml)+' months')+'</b> left</span>':'')+
