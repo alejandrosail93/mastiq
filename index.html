@@ -1269,6 +1269,8 @@ tbody tr.clk{cursor:pointer}
 
 /* --- treemap --- */
 .tmap{position:relative;width:100%;height:360px;border-radius:12px;overflow:hidden}
+/* la riga sotto la mappa serve solo alla scheda Style */
+#expoStyleNote:empty{display:none}
 .tile{position:absolute;border-radius:9px;padding:9px 11px;overflow:hidden;cursor:pointer;
   border:1px solid;transition:filter .14s,transform .14s;display:flex;flex-direction:column;
   align-items:center;text-align:center}
@@ -2193,6 +2195,10 @@ html[data-theme="terra"] .maptbl select{background:var(--surface)}
      larghezza, padding solo verticale (sezione 8) */
   /* le 7 schede dell'allocazione non stanno in una riga: griglia 4+3 a tutta larghezza */
   .card-hd .right.wide-sm{margin-left:0;width:100%}
+  /* le 5 schede di Exposure: una riga a tutta larghezza, che va a capo invece
+     di uscire dalla card quando lo schermo è molto stretto */
+  #expoTabs{display:flex;flex-wrap:wrap;width:100%}
+  #expoTabs button{flex:1 0 auto;padding:6px 4px}
   #allocSeg{display:grid;grid-template-columns:repeat(4,1fr);width:100%}
   #allocSeg button{padding:6px 4px}
   /* Titoli · Investito · Valore delle distribuzioni: a tutta larghezza */
@@ -2598,15 +2604,17 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
       <section class="page wrap" id="pg-analisi">
         <div class="card">
           <div class="card-hd"><h2><span class="chip a" id="chipExpo"></span> Exposure</h2>
-            <div class="right"><span class="seg" id="expoTabs">
+            <div class="right wide-sm"><span class="seg" id="expoTabs">
               <button data-lvl="cat" class="on">Category</button><button data-lvl="sector">Sector</button>
               <button data-lvl="country">Country</button><button data-lvl="currency">Currency</button>
+              <button data-lvl="style">Style</button>
             </span></div>
           </div>
           <div class="card-bd">
             <div class="hhi" id="hhiLine"></div>
             <div class="crumb" id="expoCrumb"></div>
             <div class="tmap" id="expoMap"></div>
+            <div class="note mt18" id="expoStyleNote"></div>
             <div class="note mt18">Ogni rettangolo è grande quanto il suo peso, e il colore segnala la concentrazione (verde in linea, ambra da tenere d'occhio, rosso eccessiva). Clicca una voce per vedere i <b>titoli che la compongono</b>, ognuno con il suo nome: lì il colore misura quanto pesa la riga sul portafoglio intero, e cliccando una piastrella si apre la scheda del titolo. Il nome della voce in alto riporta alla mappa raggruppata. Gli ETF con una <b>composizione dichiarata</b> nella loro scheda vengono scomposti per settore e paese secondo i pesi indicati.</div>
           </div>
         </div>
@@ -3527,6 +3535,10 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
       <div class="field"><label>Factor</label><select id="fwFactor"></select></div>
       <div class="field"><label>Tier</label><select id="fwTier"></select></div>
     </div>
+    <div class="frow" id="fwStyleWrap" style="display:none">
+      <div class="field"><label for="fwCapSize">Cap size</label><select id="fwCapSize"></select></div>
+      <div class="field"><label for="fwCapStyle">Equity style</label><select id="fwCapStyle"></select></div>
+    </div>
     <div class="frow">
       <div class="field"><label>Platform</label><select id="fwPlatform"></select></div>
       <div class="field"><label>Emergency fund</label><select id="fwEmergency">
@@ -3544,6 +3556,11 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
     <div class="field" id="fwCompWrap2" style="display:none">
       <label>ETF country breakdown</label>
       <textarea id="fwCompCountry" placeholder="One line per item, e.g.&#10;USA: 62%&#10;Europe: 20%"></textarea>
+    </div>
+    <div class="field" id="fwCompWrap3" style="display:none">
+      <label for="fwCompStyle">ETF style breakdown</label>
+      <textarea id="fwCompStyle" placeholder="One line per item, e.g.&#10;Large Value: 25%&#10;Mid Growth: 5%"></textarea>
+      <div class="hint">Facoltativa: taglia (Large, Mid, Small) e stile (Value, Blend, Growth) della parte azionaria. Se la somma è sotto 98, il resto conta come non azionario.</div>
     </div>
     <div class="field" style="margin-bottom:0"><label>Notes</label>
       <textarea id="fwNote" placeholder="Why it interests you, at what price you'd buy…" style="min-height:60px"></textarea></div>
@@ -3639,6 +3656,10 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
         <div class="field" id="pfFactor"><label>Factor</label><select id="fFactor"></select></div>
         <div class="field"><label>Tier</label><select id="fTier"></select></div>
       </div>
+      <div class="frow" id="fStyleWrap" style="display:none">
+        <div class="field"><label for="fCapSize">Cap size</label><select id="fCapSize"></select></div>
+        <div class="field"><label for="fCapStyle">Equity style</label><select id="fCapStyle"></select></div>
+      </div>
       <div class="frow">
         <div class="field"><label>Platform</label><select id="fPlatform"></select></div>
         <div class="field"><label>Emergency fund</label><select id="fEmergency">
@@ -3656,6 +3677,11 @@ html[data-theme="glass-light"] .rb-row.lv2::before{background:color-mix(in srgb,
       <div class="field" id="fCompWrap2" style="display:none">
         <label>ETF country breakdown</label>
         <textarea id="fCompCountry" placeholder="One line per item, e.g.&#10;USA: 62%&#10;Europe: 20%"></textarea>
+      </div>
+      <div class="field" id="fCompWrap3" style="display:none">
+        <label for="fCompStyle">ETF style breakdown</label>
+        <textarea id="fCompStyle" placeholder="One line per item, e.g.&#10;Large Value: 25%&#10;Mid Growth: 5%"></textarea>
+        <div class="hint">Facoltativa: taglia (Large, Mid, Small) e stile (Value, Blend, Growth) della parte azionaria. Se la somma è sotto 98, il resto conta come non azionario.</div>
       </div>
       <div class="field" style="margin-bottom:0"><label>Notes</label>
         <textarea id="fNote" placeholder="Investment thesis, reminders…" style="min-height:64px"></textarea></div>
@@ -3943,6 +3969,39 @@ function normComposition(text,norm){
     const m=line.match(/^(\s*)(.+?)([:;\t,]\s*[\d.,]+\s*%?\s*)$/);
     return m?m[1]+norm(m[2].trim())+m[3]:line;
   }).join('\n');
+}
+
+/* ---------- tipologie di azioni: taglia × stile ----------
+   Tre taglie e tre stili, scritti a mano nella scheda: l'app non ha una fonte
+   per questi dati. Sono separati dal campo Factor e non si ricavano mai da lì.
+   Maiuscole, trattini e spazi non contano, "cap" è facoltativo e "Core" vale
+   Blend ("Large-cap core" → "Large Blend"). Un valore sconosciuto torna vuoto:
+   una classificazione non si inventa. */
+const CAP_SIZES=['Large','Mid','Small'], CAP_STYLES=['Value','Blend','Growth'];
+const STYLE_WORD={large:'Large',mid:'Mid',small:'Small',value:'Value',blend:'Blend',core:'Blend',growth:'Growth'};
+const styleKey=v=>String(v==null?'':v).toLowerCase().replace(/[\s\-\u2010-\u2015_\/]+/g,' ').trim();
+function normCapSize(v){
+  const m=/^(large|mid|small) ?(?:cap)?$/.exec(styleKey(v));
+  return m?STYLE_WORD[m[1]]:'';
+}
+function normCapStyle(v){
+  const m=/^(value|blend|core|growth)$/.exec(styleKey(v));
+  return m?STYLE_WORD[m[1]]:'';
+}
+/* taglia e stile insieme, come nelle righe delle quote di un ETF */
+function normStyleBox(v){
+  const m=/^(large|mid|small) ?(?:cap)? ?(value|blend|core|growth)$/.exec(styleKey(v));
+  return m?STYLE_WORD[m[1]]+' '+STYLE_WORD[m[2]]:'';
+}
+/* le quote di stile di un ETF: una riga non riconosciuta resta com'è scritta,
+   perché un dato dell'utente non si cancella; non conta, e la scheda avvisa */
+const normCompStyle=text=>normComposition(text,v=>normStyleBox(v)||v);
+function styleBadRows(text){
+  return String(text||'').split(/\r?\n/).map(l=>l.trim()).filter(l=>{
+    if(!l)return false;
+    const m=l.match(/^(.+?)[:;\t,]\s*[\d.,]+\s*%?$/);
+    return !m||!normStyleBox(m[1]);
+  });
 }
 
 /* Codice ISIN: 2 lettere di paese, 9 caratteri alfanumerici e una cifra di
@@ -4672,6 +4731,10 @@ function normalizeState(){
     });
     /* Tier: solo se c'è, così i dati di prima restano identici */
     if(o.tier!=null){ const v=normPTier(o.tier); if(v!==o.tier){o.tier=v;dirty=true;} }
+    /* Taglia, stile e quote di stile: stesso schema, solo se ci sono */
+    [['capSize',normCapSize],['capStyle',normCapStyle],['compStyle',normCompStyle]].forEach(([k,fn])=>{
+      if(o[k]==null)return; const v=fn(o[k]); if(v!==o[k]){o[k]=v;dirty=true;}
+    });
     /* Alias: stesso schema, solo se c'è */
     if(o.alias!=null){ const v=normAlias(o.alias); if(v!==o.alias){o.alias=v;dirty=true;} }
   };
@@ -8796,6 +8859,8 @@ function initDescSelects(pre){
   $('#'+pre+'Cur').innerHTML=CURRENCIES.map(c=>'<option>'+esc(c)+'</option>').join('');
   $('#'+pre+'Factor').innerHTML=FACTORS.map(f=>'<option>'+esc(f)+'</option>').join('');
   $('#'+pre+'Tier').innerHTML='<option value="">—</option>'+PTIERS.map(t=>'<option>'+esc(t)+'</option>').join('');
+  $('#'+pre+'CapSize').innerHTML='<option value="">—</option>'+CAP_SIZES.map(t=>'<option>'+t+'</option>').join('');
+  $('#'+pre+'CapStyle').innerHTML='<option value="">—</option>'+CAP_STYLES.map(t=>'<option>'+t+'</option>').join('');
   $('#'+pre+'Platform').innerHTML='<option value="">—</option>'+
     PLATFORMS.map(pf=>'<option value="'+esc(pf.k)+'">'+pf.s+' '+esc(pf.k)+'</option>').join('');
 }
@@ -8833,9 +8898,11 @@ function setPosTab(t){
 const formPre=pre=>pre==='fw'?'fw':'f';
 function toggleComp(pre){
   pre=formPre(pre);
-  const isEtf=$('#'+pre+'Cls').value==='ETF';
+  const cls=$('#'+pre+'Cls').value, isEtf=cls==='ETF';
   $('#'+pre+'CompWrap').style.display=isEtf?'':'none';
   $('#'+pre+'CompWrap2').style.display=isEtf?'':'none';
+  $('#'+pre+'CompWrap3').style.display=isEtf?'':'none';
+  $('#'+pre+'StyleWrap').style.display=cls==='Stocks'?'':'none';
 }
 /* Se un record ha una categoria non prevista (dato vecchio mai mappato) la si
    aggiunge al volo come opzione: il valore resta selezionato e non va perso. */
@@ -8878,6 +8945,10 @@ const DESC_FIELDS=[
   {k:'divMonths',   id:'DivMonths',   get:v=>v.trim()},
   {k:'compSector',  id:'CompSector',  get:v=>normComposition(v.trim(),normSector)},
   {k:'compCountry', id:'CompCountry', get:v=>normComposition(v.trim(),normCountry)},
+  /* tipologia di azione: taglia e stile per un'azione, le quote per un ETF */
+  {k:'capSize',     id:'CapSize',     get:v=>normCapSize(v),      put:v=>normCapSize(v)},
+  {k:'capStyle',    id:'CapStyle',    get:v=>normCapStyle(v),     put:v=>normCapStyle(v)},
+  {k:'compStyle',   id:'CompStyle',   get:v=>normCompStyle(v.trim())},
   {k:'note',        id:'Note',        get:v=>v.trim()},
   /* "Thesis and scores" (pagina Regole): tre voti scritti a mano, le cinque
      righe della tesi e il fair value nella valuta del titolo */
@@ -8903,6 +8974,13 @@ function descToForm(pre,o){
     if(f.set)f.set(pre,v);
     else $('#'+pre+f.id).value=f.put?f.put(v):(v==null?'':String(v));
   });
+}
+/* Le righe di "ETF style breakdown" che non si leggono: il testo si salva
+   com'è, ma quelle quote non contano, e l'avviso dice quali. */
+function warnStyleRows(o){
+  const bad=o.cls==='ETF'?styleBadRows(o.compStyle):[], n=bad.length;
+  if(n)toast('ETF style breakdown: '+n+(n===1?' row':' rows')+' not recognized and not counted: '+
+    bad.slice(0,3).map(l=>'"'+l+'"').join(', ')+(n>3?'…':''),'warn');
 }
 /* ---------- tesi e voti (pagina Regole) ----------
    Le cinque righe della tesi: chiave, suffisso dell'id, etichetta. La scheda
@@ -9082,7 +9160,8 @@ function posFormFields(kind){
   return out;
 }
 /* gli elementi della scheda dei campi che dipendono dal tipo (la
-   composizione la governa toggleComp, solo per gli ETF) */
+   composizione la governa toggleComp, solo per gli ETF, e così taglia e
+   stile, solo per le azioni) */
 const POS_FIELD_IDS={ticker:['pfTickerRow'],isin:['pfTickerRow','isinResults'],alias:['pfAlias'],
   logo:['fLogoPrev','pfLogoAct','pfLogoHint'],cls:['pfCls'],price:['pfPrice'],avg:['pfAvg'],
   risk:['pfRisk'],yield:['pfYieldRow'],ter:['pfYieldRow'],factor:['pfFactor'],
@@ -9173,7 +9252,7 @@ function applyPosKind(){
   const kind=UI.posKind==='deposit'?'deposit':'', dep=!!kind, F=posFormFields(kind);
   Object.keys(POS_FIELD_IDS).forEach(k=>POS_FIELD_IDS[k].forEach(id=>{ $('#'+id).style.display=F[k]?'':'none'; }));
   if(F.comp)toggleComp('f');
-  else { $('#fCompWrap').style.display='none'; $('#fCompWrap2').style.display='none'; }
+  else ['fCompWrap','fCompWrap2','fCompWrap3','fStyleWrap'].forEach(id=>{ $('#'+id).style.display='none'; });
   $('#pfKind').style.display=UI.editId?'none':'';
   $('#posTitle').textContent=UI.editId?(dep?'Edit deposit account':'Edit position'):'Add position';
   $('#fQtyLbl').textContent=dep?'Balance':'Quantity';
@@ -9509,6 +9588,7 @@ function savePos(){
   else if(eraChiusa&&!isClosed(p))
     toast('Position reopened: back among the active ones','ok');
   else toast(dep?(isNew?'Deposit account added':'Deposit account updated'):(isNew?'Position added':'Position updated'),'ok');
+  warnStyleRows(p);
   if(UI.drawerId===p.id)openDrawer(p.id);
   if(p.ticker&&!num(p.price))refreshOne(p);
 }
@@ -9731,6 +9811,7 @@ function openDrawer(id){
     ['Sector',esc(p.sector||'—'),0],
     ['Country / Region',esc(p.country||'—'),0],
     dep?null:['Factor',esc(normFactor(p.factor)),0],
+    p.cls==='Stocks'?['Equity style',[normCapSize(p.capSize),normCapStyle(p.capStyle)].filter(Boolean).join(' ')||'—',0]:null,
     ['Tier',esc(normPTier(p.tier)||'—'),0],
     dep?null:['Scores',scoresLine(p),0],
     rv?rv.stat:null,
@@ -9786,10 +9867,9 @@ function openDrawer(id){
       (rv?rv.html:'')+
       (txs.length?'<div class="sec-t">Transactions'+((p.tx||[]).length>8?' · last 8 of '+p.tx.length:'')+'</div>'+
         txs.map(t=>drawerTxRow(t,p)).join(''):'')+
-      (p.compSector||p.compCountry?'<div class="sec-t">Declared composition</div><div class="note">'+
-        (p.compSector?'<b>Sectors</b><br>'+esc(p.compSector).replace(/\n/g,'<br>'):'')+
-        (p.compSector&&p.compCountry?'<br><br>':'')+
-        (p.compCountry?'<b>Countries</b><br>'+esc(p.compCountry).replace(/\n/g,'<br>'):'')+'</div>':'')+
+      (p.compSector||p.compCountry||p.compStyle?'<div class="sec-t">Declared composition</div><div class="note">'+
+        [['Sectors',p.compSector],['Countries',p.compCountry],['Styles',p.compStyle]].filter(c=>c[1])
+          .map(c=>'<b>'+c[0]+'</b><br>'+esc(c[1]).replace(/\n/g,'<br>')).join('<br><br>')+'</div>':'')+
       (p.note?'<div class="sec-t">Notes</div><div class="note">'+esc(p.note).replace(/\n/g,'<br>')+'</div>':'')+
       '<div style="height:10px"></div>'+
     '</div>'+
@@ -9846,8 +9926,13 @@ const EXPO_LEVELS=[
   {k:'cat',label:'Category',warn:45,bad:60},
   {k:'sector',label:'Sector',warn:38,bad:50},
   {k:'country',label:'Country',warn:50,bad:65},
-  {k:'currency',label:'Currency',warn:50,bad:65}
+  {k:'currency',label:'Currency',warn:50,bad:65},
+  /* Large sopra il 50% è la normalità di un portafoglio azionario: per taglia
+     e stile nessuna soglia, le piastrelle restano verdi */
+  {k:'style',label:'Style',warn:Infinity,bad:Infinity}
 ];
+/* senza style: ha tre livelli e conta solo la parte azionaria, quindi passa da
+   styleExposure() e non da computeExposure() */
 const EXPO_ORDER=['cat','sector','country','currency'];
 /* verde, ambra e rosso di --up, --warn e --down (tema scuro) */
 const TIER_HEX={ok:'#34d27b',warn:'#e8a33c',bad:'#f2565b'};
@@ -9921,15 +10006,52 @@ function computeExposure(rows){
   return out;
 }
 /* I titoli dentro una voce, con la quota di valore che ciascuno le porta. */
-function expoLeafItems(lvlKey,key){
+function expoLeafItems(lvlKey,key,sub){
   const out=[];
   activePositions().forEach(p=>{
-    expoParts(p,lvlKey).forEach(c=>{
+    /* Style ha un livello in più: la voce è la coppia taglia (key) e stile (sub) */
+    const parts=lvlKey==='style'
+      ?styleParts(p).filter(c=>c.size===key&&c.style===sub).map(c=>({name:key,v:c.v}))
+      :expoParts(p,lvlKey);
+    parts.forEach(c=>{
       if(c.name===key&&c.v>0)out.push({name:tkLabel(p),
         full:p.name||'',id:p.id,pos:p,value:c.v,total:p._value});
     });
   });
   return out.sort((a,b)=>b.value-a.value);
+}
+
+/* Tipologie di azioni (scheda Style): come una posizione si distribuisce fra
+   taglia e stile. Un'azione conta per intero, anche senza taglia
+   (Unclassified) o senza stile (No style). Un ETF conta per le quote scritte a
+   mano: da 98 in su la somma è un 100 arrotondato, sotto manca la parte non
+   azionaria del fondo, che resta fuori (un 90/60 conta per il 90%). Un ETF
+   senza quote e ogni altra categoria non danno nessuna parte. */
+const STYLE_NOSIZE='Unclassified', STYLE_NONE='No style';
+function styleParts(p){
+  if(p.cls==='Stocks')return [{size:normCapSize(p.capSize)||STYLE_NOSIZE,
+    style:normCapStyle(p.capStyle)||STYLE_NONE,v:p._value}];
+  if(p.cls!=='ETF')return [];
+  const comp=parseComposition(p.compStyle,normStyleBox);
+  const s=comp.reduce((a,c)=>a+c.pct,0), div=s>=98?s:100;
+  return comp.map(c=>{ const k=c.name.split(' '); return {size:k[0],style:k[1],v:p._value*c.pct/div}; });
+}
+/* Totali per taglia (size) e per taglia e stile (box), la parte azionaria
+   classificata (total) e gli ETF che ne restano fuori (excluded). */
+function styleExposure(rows){
+  const out={size:{},box:{},total:0,excluded:[]};
+  rows.forEach(p=>{
+    const parts=styleParts(p);
+    if(p.cls==='ETF'&&!parts.length)out.excluded.push(p);
+    parts.forEach(c=>{
+      if(!(c.v>0))return;
+      const b=out.box[c.size]||(out.box[c.size]={});
+      b[c.style]=(b[c.style]||0)+c.v;
+      out.size[c.size]=(out.size[c.size]||0)+c.v;
+      out.total+=c.v;
+    });
+  });
+  return out;
 }
 
 /* --- treemap squarificata: rettangoli proporzionali al peso --- */
@@ -9968,18 +10090,37 @@ function squarify(items,W,H){
   }
   return out;
 }
-const EXPO_LBL={cat:'Category',sector:'Sector',country:'Country',currency:'Currency'};
+const EXPO_LBL={cat:'Category',sector:'Sector',country:'Country',currency:'Currency',style:'Style'};
 function expoBack(){ UI.expo.leaf=null; renderExposure(); }
+/* un livello più su: dai titoli di "Large Value" a Large, da Large alla mappa */
+function expoUp(){
+  const l=UI.expo.leaf;
+  UI.expo.leaf=l&&l.sub?{k:l.k,key:l.key}:null;
+  renderExposure();
+}
 function renderExpoCrumb(){
   const wrap=$('#expoCrumb'); if(!wrap)return;
   const leaf=UI.expo.leaf;
   const parts=['<b data-creset="1">'+esc(EXPO_LBL[UI.expo.level]||'All positions')+'</b>'];
-  if(leaf)parts.push('<span>▸</span><b data-cclear="1">'+esc(leaf.key)+' ×</b>');
+  if(leaf&&leaf.sub)parts.push('<span>▸</span><b data-cup="1">'+esc(leaf.key)+'</b>');
+  if(leaf)parts.push('<span>▸</span><b data-cclear="1">'+esc(leaf.sub||leaf.key)+' ×</b>');
   wrap.innerHTML=parts.join(' ');
   const r=wrap.querySelector('[data-creset]');
   if(r)r.addEventListener('click',expoBack);
   const c=wrap.querySelector('[data-cclear]');
-  if(c)c.addEventListener('click',expoBack);
+  if(c)c.addEventListener('click',expoUp);
+  const u=wrap.querySelector('[data-cup]');
+  if(u)u.addEventListener('click',expoUp);
+}
+/* Sotto la mappa, solo in Style: su quanta parte del portafoglio è calcolata e
+   quali ETF ne restano fuori perché non hanno le quote di stile. */
+function renderStyleNote(d){
+  const el=$('#expoStyleNote'); if(!el)return;
+  if(!d){ el.innerHTML=''; return; }
+  const out=d.excluded.sort((a,b)=>b._value-a._value).map(p=>esc(tkLabel(p)));
+  el.innerHTML='Calcolata su <b>'+nf(T.value>0?d.total/T.value*100:0,1)+'%</b> del portafoglio: '+
+    'le percentuali contano solo le azioni e la parte azionaria degli ETF con lo stile indicato.'+
+    (out.length?' ETF senza stile: <b>'+out.join('</b>, <b>')+'</b>.':'');
 }
 /* Soglie di concentrazione della singola riga: le stesse del pannello Segnali
    (sopra il 25% il rischio specifico e' alto, sopra il 18% va tenuta d'occhio).
@@ -10024,7 +10165,7 @@ function renderExposure(){
   const map=$('#expoMap'), hh=$('#hhiLine'); if(!map)return;
   if(!activeCount()||T.value<=0){
     map.innerHTML='<div class="empty" style="padding:120px 20px"><div class="sm">Add positions to see the exposure.</div></div>';
-    if(hh)hh.innerHTML=''; $('#expoCrumb').innerHTML=''; return;
+    if(hh)hh.innerHTML=''; $('#expoCrumb').innerHTML=''; renderStyleNote(null); return;
   }
   const hhi=computeHHI();
   if(hh)hh.innerHTML='<span title="0 = maximum diversification, 1 = everything in a single position">'+
@@ -10037,8 +10178,13 @@ function renderExposure(){
   if(UI.expo.leaf&&!leaf)UI.expo.leaf=null;
   renderExpoCrumb();
   const lvl=EXPO_LEVELS.filter(l=>l.k===UI.expo.level)[0]||EXPO_LEVELS[0];
-  const items=leaf?expoLeafItems(leaf.k,leaf.key)
-    :(()=>{ const d=computeExposure(activePositions())[lvl.k];
+  const sty=lvl.k==='style'?styleExposure(activePositions()):null;
+  renderStyleNote(sty);
+  /* In Style la prima voce aperta (la taglia) mostra ancora voci, gli stili:
+     i titoli arrivano al terzo livello, quando c'è anche leaf.sub. */
+  const titles=!!leaf&&(!sty||!!leaf.sub);
+  const items=titles?expoLeafItems(leaf.k,leaf.key,leaf.sub)
+    :(()=>{ const d=sty?(leaf?sty.box[leaf.key]||{}:sty.size):computeExposure(activePositions())[lvl.k];
             return Object.keys(d).map(k=>({name:k,value:d[k]})); })();
   const shown=items.filter(i=>i.value>0).sort((a,b)=>b.value-a.value);
   let scope=0; shown.forEach(i=>{scope+=i.value;});
@@ -10057,18 +10203,19 @@ function renderExposure(){
     /* Nel dettaglio il colore misura quanto pesa quella riga sul portafoglio
        intero, non dentro la voce: e' l'unica lettura di rischio utile qui. */
     const wPort=T.value>0?it.value/T.value*100:0;
-    const th=leaf?EXPO_POS:lvl;
-    const ref=leaf?wPort:pct;
+    const th=titles?EXPO_POS:lvl;
+    const ref=titles?wPort:pct;
     const tier=ref>th.bad?'bad':ref>th.warn?'warn':'ok';
     const alpha=.14+.5*(maxPct>0?pct/maxPct:0);
     const w=Math.max(0,r.w-G), h=Math.max(0,r.h-G);
-    const TL=expoTileInner(it,pct,w,h,leaf);
-    const tip=leaf
-      ? it.name+(it.full?' · '+it.full:'')+' · '+nf(pct,1)+'% of '+leaf.key+
+    const TL=expoTileInner(it,pct,w,h,titles);
+    const of=leaf?'% of '+leaf.key+(leaf.sub?' '+leaf.sub:''):'%';
+    const tip=titles
+      ? it.name+(it.full?' · '+it.full:'')+' · '+nf(pct,1)+of+
         ' · '+money0(it.value)+' · '+nf(wPort,1)+'% of portfolio'
-      : it.name+' · '+nf(pct,1)+'% · '+money0(it.value);
+      : it.name+' · '+nf(pct,1)+of+' · '+money0(it.value);
     return '<div class="tile'+(TL.kind==='micro'?' micro':(TL.kind==='tiny'?' tiny':''))+'" data-key="'+esc(it.name)+'"'+
-      (leaf?' data-id="'+esc(it.id)+'"':'')+
+      (titles?' data-id="'+esc(it.id)+'"':'')+
       ' title="'+esc(tip)+'"'+
       ' style="left:'+r.x.toFixed(1)+'px;top:'+r.y.toFixed(1)+'px;width:'+w.toFixed(1)+'px;height:'+h.toFixed(1)+'px;'+
       'background:'+tierRgba(tier,alpha)+';border-color:'+TIER_HEX[tier]+'">'+
@@ -10077,9 +10224,9 @@ function renderExposure(){
   }).join('');
   $$('#expoMap .tile').forEach(t=>t.addEventListener('click',()=>{
     /* Nel dettaglio la piastrella e' un titolo: si apre la sua scheda. */
-    if(leaf){ const id=t.getAttribute('data-id'); if(id)openDrawer(id); return; }
+    if(titles){ const id=t.getAttribute('data-id'); if(id)openDrawer(id); return; }
     const key=t.getAttribute('data-key'); if(key==null)return;
-    UI.expo.leaf={k:UI.expo.level,key:key};
+    UI.expo.leaf=leaf?{k:leaf.k,key:leaf.key,sub:key}:{k:UI.expo.level,key:key};
     renderExposure();
   }));
 }
@@ -10453,9 +10600,10 @@ function renderEtfList(){
   }
   wrap.innerHTML=etfs.map(p=>{
     const cS=parseComposition(p.compSector,normSector), cC=parseComposition(p.compCountry,normCountry);
-    const has=cS.length||cC.length;
-    const txt=has?('declared composition: '+(cS.length?cS.length+' sectors':'')+
-      (cS.length&&cC.length?' · ':'')+(cC.length?cC.length+' countries':''))
+    const cY=parseComposition(p.compStyle,normStyleBox);
+    const has=cS.length||cC.length||cY.length;
+    const txt=has?('declared composition: '+[cS.length?cS.length+' sectors':'',
+      cC.length?cC.length+' countries':'',cY.length?cY.length+' styles':''].filter(Boolean).join(' · '))
       :'no composition — counted as a single line';
     return '<div class="etf-row" data-id="'+esc(p.id)+'" style="cursor:pointer">'+
       '<div class="nm"><span class="badge a">ETF</span> '+esc(p.name||p.ticker)+
@@ -13507,6 +13655,7 @@ function saveWatch(){
   else S.watchlist.push(obj);
   save(); closeAll(); renderAll();
   toast(old?'Asset updated':'Asset added to the watchlist','ok');
+  warnStyleRows(obj);
   if(obj.ticker&&!num(obj.price))refreshWatchOne(obj);
 }
 function deleteWatch(id){
@@ -13532,6 +13681,7 @@ function watchToPortfolio(){
   if(id)S.watchlist=S.watchlist.filter(x=>x.id!==id);
   save(); closeAll(); renderAll();
   toast((tkLabel(p)!=='—'?tkLabel(p):p.isin)+' moved to the portfolio','ok');
+  warnStyleRows(p);
   if(p.ticker)refreshOne(p);
 }
 function refreshWatchOne(w){
@@ -16007,6 +16157,7 @@ const CSV_FIELDS=[
   ['ticker','Ticker / Symbol *'],['isin','ISIN'],['name','Name'],['alias','Alias'],['cls','Category'],['sector','Sector'],
   ['country','Country / Region'],['currency','Currency'],['platform','Platform'],['qty','Quantity *'],['avg','Average / trade price *'],
   ['price','Current price'],['yield','Dividend yield %'],['ter','TER %'],['risk','Risk 3–9'],['factor','Factor'],
+  ['capSize','Cap size'],['capStyle','Equity style'],
   ['tier','Tier'],['quant','QUANT score'],['qual','QUAL score'],['score','Total score'],
   ['targetWeight','Target weight %'],['dateAdded','Date / Held since'],
   ['txType','Transaction (buy/sell)'],['fee','Fee'],['fx','FX rate (€ per 1 unit)'],
@@ -16044,6 +16195,10 @@ const CSV_HINTS={
   factor:['fattore','factor','stile','style'],
   /* "tier" solo come parola a sé: dentro "frontiera" o "cantiere" non lo è */
   tier:[{re:/\btier\b/,len:4},'ruolo','bucket'],
+  /* tipologia di azione. Le forme lunghe servono: "Stile" da solo resta al
+     Fattore, e 'market cap' batte 'market' del Prezzo attuale */
+  capSize:['taglia','cap size','market cap'],
+  capStyle:['stile azionario','equity style'],
   /* voti: "quant" e "qual" solo come parole a sé, altrimenti "Quantità" e
      "Qualità" finirebbero qui. Niente 'totale' da solo: in molti CSV di
      movimenti è l'importo dell'operazione */
@@ -16196,6 +16351,9 @@ function csvPosFields(){
     ['factor','Factor',v=>normFactor(v)],
     /* un tier sconosciuto torna vuoto e non conta: resta non assegnato */
     ['tier','Tier',v=>normPTier(v)],
+    /* come il tier: un valore sconosciuto resta non assegnato */
+    ['capSize','Cap size',v=>normCapSize(v)],
+    ['capStyle','Equity style',v=>normCapStyle(v)],
     /* voti: senza cifre restano assenti. Il quarto elemento dice se il valore
        è nella scala: fuori scala il campo resta vuoto e finisce nel report */
     ['quant','QUANT',v=>/\d/.test(v)?num(v):'',v=>v>=0&&v<=3],
@@ -16393,7 +16551,7 @@ function exportPositions(soloAperte){
   const head=['Ticker','ISIN','Nome','Alias','Categoria','Settore','Paese','Valuta','Piattaforma','Quantità','Prezzo carico',
     'Prezzo attuale','Yield %','TER %','Rischio','Fattore','Tier','QUANT','QUAL','Voto totale',
     'Peso previsto %','In portafoglio dal','Mesi stacco',
-    'Chiusa il','Valore EUR','G/P EUR','G/P %','Realizzato EUR'].concat(DEPOSIT_CSV_HEAD);
+    'Chiusa il','Valore EUR','G/P EUR','G/P %','Realizzato EUR'].concat(DEPOSIT_CSV_HEAD,['Taglia','Stile azionario']);
   const lines=[head.join(',')];
   list.forEach(p=>lines.push([
     p.ticker,p.isin||'',p.name||'',p.alias||'',p.cls||'',p.sector||'',p.country||'',p.currency||'EUR',normPlatform(p.platform),
@@ -16402,7 +16560,7 @@ function exportPositions(soloAperte){
     ...['quant','qual','score'].map(k=>p[k]==null||p[k]===''?'':num(p[k])),
     p.targetWeight==null?'':num(p.targetWeight),p.dateAdded||'',p.divMonths||'',
     p.closedDate||'',p._value.toFixed(2),p._pnl.toFixed(2),p._pnlPct.toFixed(2),num(p._realized).toFixed(2),
-    ...depositCsvCols(p)
+    ...depositCsvCols(p),p.capSize||'',p.capStyle||''
   ].map(csvField).join(',')));
   lines.push('');
   exportMetaLines(Date.now()).forEach(l=>lines.push(l));
