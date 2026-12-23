@@ -4111,14 +4111,14 @@ const RULES_DEFAULT={
     Satellite:{cap:3,minScore:null}},
   groups:{Core:'',Cash:'',Hedge:'',Speculative:'',Thematic:'',Recovery:'',Satellite:''},
   groupBand:{Fondamenta:[45,55],Satellite:[45,55]},
-  ddDown:-15, ddUp:20, emergencyPts:10, lookThrough:5, sectorMax:30, countryMax:15,
+  ddDown:-15, ddUp:20, emergencyPts:10, lookThrough:5, sectorMax:30, countryMax:15, usaMax:60,
   satMaxTitles:40, minInitialPct:.5, newPerQuarter:3, waitDays:7, waitDaysIncr:2, waitDaysRally:30,
   rallyPct:30, firstEntryFrac:.5, lossReviewPct:-30, reviewDays:14, taxGov:12.5
 };
 const RULES_GROUPS=['Fondamenta','Satellite','Nessuno'];
 /* limiti dei numeri singoli: [minimo, massimo, intero] */
 const RULES_LIM={ddDown:[-100,0],ddUp:[0,1000],emergencyPts:[0,100],lookThrough:[0,100],
-  sectorMax:[0,100],countryMax:[0,100],satMaxTitles:[0,1000,1],minInitialPct:[0,100],
+  sectorMax:[0,100],countryMax:[0,100],usaMax:[0,100],satMaxTitles:[0,1000,1],minInitialPct:[0,100],
   newPerQuarter:[0,100,1],waitDays:[0,365,1],waitDaysIncr:[0,365,1],waitDaysRally:[0,365,1],
   rallyPct:[0,1000],firstEntryFrac:[0,1],lossReviewPct:[-100,0],reviewDays:[0,365,1],taxGov:[0,100]};
 /* I parametri in uso: S.settings.rules unito ai default chiave per chiave
@@ -4147,6 +4147,15 @@ function rulesCfg(settings){
     out[k]=has(o,k)&&o[k]!==null&&/\d/.test(String(o[k]))?lim(o[k],RULES_LIM[k]):D[k];
   });
   return out;
+}
+/* voci che non sono un settore o un paese singolo: non fanno concentrazione */
+const RL_EXPO_SKIP=['—','Multi-sector','World','Europe','North America','Asia-Pacific','Emerging Markets'];
+/* Il limite di concentrazione di una voce, uguale per la pagina Regole e per la
+   mappa Exposure. Gli USA hanno il loro; le voci aggregate non ne hanno. */
+function concLimit(lvl,name,cfg){
+  if(RL_EXPO_SKIP.indexOf(name)>-1)return Infinity;
+  if(lvl==='sector')return cfg.sectorMax;
+  return name==='USA'?cfg.usaMax:cfg.countryMax;
 }
 /* Piano per tier del Ribilanciamento ("By tier"): per ogni tier un target e
    una banda assoluta [min, max] in punti percentuali. TPLAN_ORDER è l'ordine
@@ -10024,8 +10033,9 @@ function drawerChart(p){
    ========================================================================== */
 const EXPO_LEVELS=[
   {k:'cat',label:'Category',warn:45,bad:60},
-  {k:'sector',label:'Sector',warn:38,bad:50},
-  {k:'country',label:'Country',warn:50,bad:65},
+  /* settore e paese: le soglie vengono dai limiti della pagina Regole */
+  {k:'sector',label:'Sector'},
+  {k:'country',label:'Country'},
   {k:'currency',label:'Currency',warn:50,bad:65},
   /* Large sopra il 50% è la normalità di un portafoglio azionario: per taglia
      e stile nessuna soglia, quindi nessun avviso */
@@ -10302,13 +10312,16 @@ function renderExposure(){
   const rects=squarify(shown,W,H);
   const G=3; /* distanza tra i rettangoli */
   const hues=!titles&&EXPO_HUES.indexOf(lvl.k)>-1;
+  const cfg=!titles&&(lvl.k==='sector'||lvl.k==='country')?rulesCfg(S.settings):null;
   map.innerHTML=rects.map((r,i)=>{
     const it=r.item, pct=scope>0?it.value/scope*100:0;
     /* Nel dettaglio il colore misura quanto pesa quella riga sul portafoglio
        intero, non dentro la voce: e' l'unica lettura di rischio utile qui. */
     const wPort=T.value>0?it.value/T.value*100:0;
-    const th=titles?EXPO_POS:lvl;
-    const ref=titles?wPort:pct;
+    const max=cfg?concLimit(lvl.k,it.name,cfg):0;
+    const th=titles?EXPO_POS:cfg?{warn:max,bad:max+15}:lvl;
+    const ref=titles?wPort:Math.round(pct*1e6)/1e6;
+    const limit=tier=>{ const v=tier==='bad'?th.bad:th.warn; return nf(v,v%1?1:0); };
     const tier=ref>th.bad?'bad':ref>th.warn?'warn':'ok';
     const alpha=.14+.5*(maxPct>0?pct/maxPct:0);
     const w=Math.max(0,r.w-G), h=Math.max(0,r.h-G);
@@ -10318,7 +10331,7 @@ function renderExposure(){
       ? it.name+(it.full?' · '+it.full:'')+' · '+nf(pct,1)+of+
         ' · '+money0(it.value)+' · '+nf(wPort,1)+'% of portfolio'
       : it.name+' · '+nf(pct,1)+of+' · '+money0(it.value)+
-        (hues&&tier!=='ok'?' · concentration above '+nf(tier==='bad'?th.bad:th.warn,0)+'%':'');
+        (hues&&tier!=='ok'?' · concentration above '+limit(tier)+'%':'');
     return '<div class="tile'+(TL.kind==='micro'?' micro':(TL.kind==='tiny'?' tiny':''))+
       (hues?' hue'+(tier!=='ok'&&TL.kind!=='micro'?' over-'+tier:''):'')+'" data-key="'+esc(it.name)+'"'+
       (titles?' data-id="'+esc(it.id)+'"':'')+
@@ -12900,16 +12913,15 @@ function rulesGroupWeights(tierW,cfg){
     nfx(cfg.groupBand[k][0],1)+'–'+nfx(cfg.groupBand[k][1],1)+'%)').join(' · '),{groups:g,out:out});
 }
 
-/* voci che non sono un settore o un paese singolo: non fanno concentrazione */
-const RL_EXPO_SKIP=['—','Multi-sector','World','Europe','North America','Asia-Pacific','Emerging Markets'];
 /* Settori e paesi toccati da un titolo che superano il limite, sulla quota di
    expo (computeExposure, che spezza gli ETF con composizione) su total. */
 function rulesConcOver(p,expo,total,cfg){
   const out=[];
   if(!(total>0))return out;
-  [['sector',cfg.sectorMax],['country',cfg.countryMax]].forEach(([k,max])=>{
+  ['sector','country'].forEach(k=>{
     expoParts(p,k).forEach(c=>{
       if(RL_EXPO_SKIP.indexOf(c.name)>-1||out.some(o=>o.lvl===k&&o.name===c.name))return;
+      const max=concLimit(k,c.name,cfg);
       const pct=Math.round(num((expo[k]||{})[c.name])/total*100*1e6)/1e6;
       if(pct>max)out.push({lvl:k,name:c.name,pct:pct,max:max});
     });
@@ -13048,7 +13060,7 @@ function rulesParamsMissing(cfg,tierW){
 const RL_LIMITS=[
   ['ddDown','Variazione 3 mesi, minimo %'],['ddUp','Variazione 3 mesi, massimo %'],
   ['emergencyPts','Banda di emergenza, punti'],['lookThrough','Limite per singolo titolo %'],
-  ['sectorMax','Limite per settore %'],['countryMax','Limite per paese %'],
+  ['sectorMax','Limite per settore %'],['countryMax','Limite per paese % (esclusi USA)'],['usaMax','Limite per gli USA %'],
   ['satMaxTitles','Titoli in Satellite, al massimo'],['minInitialPct','Peso iniziale minimo %'],
   ['newPerQuarter','Nuovi titoli a trimestre, meno di'],['firstEntryFrac','Primo ingresso, quota del target'],
   ['waitDays','Attesa per un acquisto, giorni'],['waitDaysIncr','Attesa per un incremento, giorni'],
@@ -13062,7 +13074,9 @@ function rulesParamsHTML(cfg,tierW){
     (v==null?'':fnum(v))+'" placeholder="'+ph+'" aria-label="'+esc(lab)+'">';
   return '<div class="note" style="margin-bottom:16px">Il <b>tetto</b> vale per il singolo titolo del tier; il '+
       '<b>totale minimo</b> è il voto totale che serve per entrare in quel tier, sulla tua scala. Campo vuoto: '+
-      'nessun tetto, totale non impostato. I <b>gruppi</b> servono al controllo dei pesi Fondamenta e Satellite.</div>'+
+      'nessun tetto, totale non impostato. I <b>gruppi</b> servono al controllo dei pesi Fondamenta e Satellite. '+
+      'I limiti per settore, paese e USA valgono anche per la mappa dell\'esposizione: avviso giallo oltre il limite, '+
+      'rosso oltre 15 punti in più.</div>'+
     '<div class="rl-trow hd"><div>Tier</div><div>Tetto per titolo %</div><div>Totale minimo</div><div>Gruppo</div></div>'+
     PTIERS.map(t=>{ const c=cfg.tiers[t], w=num(tierW[t]);
       return '<div class="rl-trow"><div class="tn"><span class="bdot" style="background:'+PTIER_COLORS[t]+'"></span>'+esc(t)+
@@ -13351,11 +13365,11 @@ function rulesBuyExposure(o,amount,rows,total,cfg){
   if(!(tot>0))return rlBox('na','Scrivi l\'importo da investire');
   const ex=computeExposure((rows||[]).concat([fake]));
   const bad=[], good=[], miss=[];
-  [['sector',cfg.sectorMax],['country',cfg.countryMax]].forEach(([k,max])=>{
+  ['sector','country'].forEach(k=>{
     expoParts(fake,k).forEach(c=>{
       if(c.name==='—'){ if(miss.indexOf(k)<0)miss.push(k); return; }
       if(RL_EXPO_SKIP.indexOf(c.name)>-1)return;
-      const pct=Math.round(num(ex[k][c.name])/tot*100*1e6)/1e6;
+      const pct=Math.round(num(ex[k][c.name])/tot*100*1e6)/1e6, max=concLimit(k,c.name,cfg);
       (pct>max?bad:good).push(c.name+' '+nf(pct,1)+'%'+(pct>max?' oltre il limite del '+nfx(max,1)+'%':''));
     });
   });
