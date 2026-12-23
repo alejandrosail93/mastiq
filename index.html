@@ -385,7 +385,7 @@ body.is-refreshing .px{animation:pxpulse 1.1s ease-in-out infinite}
   width:3px;height:20px;border-radius:0 3px 3px 0;background:var(--accent)}
 
 /* --- dock: il menu principale, in basso al centro, solo icone ---
-   Un pulsante da 36 px per voce, uno accanto all'altro, costruiti da NAV in buildNav(), con un filo fra i
+   Un pulsante da 36 px per voce, a 2 px l'uno dall'altro, costruiti da NAV in buildNav(), con un filo fra i
    tre gruppi. Il nome della voce sta in title e aria-label; il conteggio
    (posizioni, watchlist, obiettivi) è un pallino in alto a destra dell'icona.
    La maniglia sopra il dock lo fa scorrere giù (220 ms): nascosto resta solo
@@ -395,13 +395,13 @@ body.is-refreshing .px{animation:pxpulse 1.1s ease-in-out infinite}
   transform:translateX(-50%);transition:transform .22s cubic-bezier(.3,.9,.3,1)}
 .dock{display:flex;align-items:center;padding:4px;border-radius:999px;background:var(--sidebar);
   border:1px solid var(--line);box-shadow:var(--shadow);transition:visibility 0s}
-.dock-in{display:flex;align-items:center}
+.dock-in{display:flex;align-items:center;gap:2px}
 .dock-i{position:relative;width:36px;height:36px;border-radius:999px;display:grid;place-items:center;flex:none;
   color:var(--ink-soft);transition:background .14s,color .14s}
 .dock-i:hover{background:var(--surface-2);color:var(--ink)}
 .dock-i[aria-current="page"]{background:var(--accent-soft);color:var(--accent-ink)}
 .dock-i:focus-visible,.dock-hdl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.dock-sep{width:1px;height:20px;margin:0 4px;background:var(--line);flex:none}
+.dock-sep{width:1px;height:20px;margin:0 3px;background:var(--line);flex:none}
 .dock-n{position:absolute;top:1px;right:0;min-width:15px;height:15px;padding:0 4px;border-radius:99px;
   display:grid;place-items:center;font-size:9.5px;font-weight:750;line-height:1;
   background:var(--accent);color:var(--on-accent);box-shadow:0 0 0 2px var(--sidebar)}
@@ -730,6 +730,9 @@ body.privacy .t-big.mask,body.privacy .dp-amt.mask{filter:blur(.32em)}
 .mk .k{flex:none;font-size:12px;font-weight:700;color:var(--muted)}
 .mk .dp-note{margin:0}
 .mk .xs-dot{box-shadow:none}
+.xs-more{padding:0 8px;border-radius:99px;font-size:12px;font-weight:700;line-height:18px;background:var(--surface-2);color:var(--accent-ink)}
+.xs-more:hover{background:var(--accent-soft)}
+.xs-more:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .dp-xs{display:flex;flex-wrap:wrap;gap:2px 14px}
 .dp-xs .xs-it{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
 .xs-dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
@@ -1354,8 +1357,8 @@ tbody tr.clk{cursor:pointer}
 .gauge{text-align:center;min-width:0}
 .gauge .gt{font-size:11px;font-weight:650;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;
   margin-bottom:4px}
-.gauge svg{margin:0 auto;max-width:100%;height:auto}
-.gauge .gl{font-size:14px;font-weight:750;margin-top:-6px}
+.gauge svg{margin:0 auto;width:100%;max-width:230px}
+.gauge .gl{font-size:14px;font-weight:750;margin-top:8px}
 .gauge .gs{font-size:11px;color:var(--muted);margin-top:2px}
 
 /* --- sub-metriche --- */
@@ -4747,6 +4750,8 @@ const UI={
   histSrc:'snap', editGoal:null, heatM:null, heatSort:'ret',
   /* scheda aperta nel quadrato "Today by platform" (non salvata) */
   dayPlatform:'all',
+  /* riga delle borse in Home aperta per intero (non salvata) */
+  mkOpen:false,
   /* ciambella di Pension: per fondo o per chi ha versato (non salvata) */
   penBy:'fund',
   txFilters:{pos:'',type:'',search:''}, closedSearch:'',
@@ -5775,12 +5780,15 @@ function exchangeLabel(x){
   return '<span class="xs-it"'+(x.title?' title="'+esc(x.title)+'"':'')+'><i class="xs-dot" style="background:'+
     (XS_DOT[x.st]||'var(--muted)')+'"></i>'+t.replace(' · ',', ')+'</span>';
 }
-function exchangeRow(xs,max){
+/* Oltre `max` borse le altre stanno dietro un pulsante "+N", che le apre
+   (open) e poi diventa "Show less". Per una sola in più non serve: si mostra. */
+function exchangeRow(xs,max,open){
   max=max||8;
   if(!xs||!xs.list.length)return '';
-  const v=xs.list.slice(0,max), rest=xs.list.slice(max);
+  const n=xs.list.length, more=n>max+1, v=more&&!open?xs.list.slice(0,max):xs.list, rest=n-v.length;
   return '<div class="dp-note dp-xs">'+v.map(exchangeLabel).join('')+
-    (rest.length?'<span class="xs-it xs-more" title="'+esc(rest.map(x=>x.ex).join(', '))+'">+'+rest.length+'</span>':'')+'</div>';
+    (more?'<button type="button" class="xs-more" data-mkmore aria-expanded="'+!!open+'"'+
+      (rest?' aria-label="Show '+rest+' more markets">+'+rest:'>Show less')+'</button>':'')+'</div>';
 }
 /* Perché la variazione di oggi di un titolo non c'è (p._dayOn falso, con
    una chiusura precedente): k per raggruppare, txt per la cella. Dallo stato
@@ -6571,9 +6579,12 @@ function renderMarkets(){
   const el=$('#mkRow'); if(!el)return;
   const act=activePositions(), xs=marketsNow(act);
   const row=xs.stale?(act.some(p=>!isDeposit(p)&&p.ticker)
-    ?'<div class="dp-note">refresh prices to see which ones are open today</div>':''):exchangeRow(xs);
+    ?'<div class="dp-note">refresh prices to see which ones are open today</div>':''):exchangeRow(xs,0,UI.mkOpen);
+  /* ridisegnata dai prezzi o dal clic, la riga ridà il focus al pulsante */
+  const foc=!!el.querySelector('[data-mkmore]:focus');
   el.hidden=!row;
   el.innerHTML=row?'<span class="k">Markets</span>'+row:'';
+  const b=foc&&el.querySelector('[data-mkmore]'); if(b)b.focus();
 }
 function renderDayTile(){
   const bar=$('#dayTabs'), panel=$('#dayPanel'); if(!bar||!panel)return;
@@ -11611,25 +11622,27 @@ function renderBeta(){
 /* ==========================================================================
    12i. SALUTE — gauge, sub-metriche, segnali
    ========================================================================== */
-/* La parte piena sfuma da scuro a chiaro sulla sua sola lunghezza: la
+/* Stessa forma degli archi di Goals (goalArcSvg): semicerchio largo, estremità
+   piatte, numero al centro. I colori sono i suoi, dal punteggio.
+   La parte piena sfuma da scuro a chiaro sulla sua sola lunghezza: la
    sfumatura va dall'inizio dell'arco alla sua punta, anche in verticale,
    altrimenti sotto il 25 taglierebbe l'arco per il lungo. `gid`: id della
    sfumatura, unico nel documento. */
 function gaugeSvg(score,lbl,col,sub,gid){
   if(sub==null)sub='score out of 100';
-  const r=64,cx=84,cy=86,frac=Math.max(0,Math.min(1,score/100));
+  const r=96,cx=110,cy=116,frac=Math.max(0,Math.min(1,score/100));
   col=col||(score>=80?'var(--up)':score>=60?'var(--sky)':score>=40?'var(--warn)':'var(--down)');
   const arc=rad=>{ const a=Math.PI+Math.PI*rad;
-    return (cx+r*Math.cos(a)).toFixed(1)+' '+(cy+r*Math.sin(a)).toFixed(1); };
+    return (cx+r*Math.cos(a)).toFixed(2)+' '+(cy+r*Math.sin(a)).toFixed(2); };
   const stop=(o,c)=>'<stop offset="'+o+'" style="stop-color:'+c+'"/>';
-  return '<svg width="204" height="126" viewBox="0 0 168 104">'+
+  return '<svg viewBox="0 0 220 118">'+
     '<defs><linearGradient id="'+gid+'" gradientUnits="userSpaceOnUse" x1="'+(cx-r)+'" y1="'+cy+'" x2="'+
       (cx-r*Math.cos(Math.PI*frac)).toFixed(2)+'" y2="'+(cy-r*Math.sin(Math.PI*frac)).toFixed(2)+'">'+
       stop(0,'color-mix(in srgb,'+col+' 55%,black)')+stop(.5,col)+stop(1,'color-mix(in srgb,'+col+' 65%,white)')+
     '</linearGradient></defs>'+
-    '<path d="M '+arc(0)+' A '+r+' '+r+' 0 0 1 '+arc(1)+'" fill="none" stroke="var(--surface-2)" stroke-width="13" stroke-linecap="round"/>'+
-    (frac>0?'<path d="M '+arc(0)+' A '+r+' '+r+' 0 0 1 '+arc(frac)+'" fill="none" stroke="url(#'+gid+')" stroke-width="13" stroke-linecap="round"/>':'')+
-    '<text x="84" y="82" text-anchor="middle" fill="'+col+'" style="font-size:32px;font-weight:800;font-variant-numeric:tabular-nums">'+score+'</text>'+
+    '<path d="M '+arc(0)+' A '+r+' '+r+' 0 0 1 '+arc(1)+'" fill="none" stroke="var(--surface-2)" stroke-width="26" stroke-linecap="butt"/>'+
+    (frac>0?'<path d="M '+arc(0)+' A '+r+' '+r+' 0 0 1 '+arc(frac)+'" fill="none" stroke="url(#'+gid+')" stroke-width="26" stroke-linecap="butt"/>':'')+
+    '<text x="110" y="112" text-anchor="middle" fill="'+col+'" style="font-size:44px;letter-spacing:-1px;font-weight:800;font-variant-numeric:tabular-nums">'+score+'</text>'+
     '</svg><div class="gl" style="color:'+col+'">'+esc(lbl)+'</div>'+(sub?'<div class="gs">'+esc(sub)+'</div>':'');
 }
 function setBar(id,v){ const e=$('#'+id); if(e)e.style.width=v+'%'; const t=$('#'+id+'v'); if(t)t.textContent=v; }
@@ -18079,6 +18092,10 @@ function wire(){
     const b=e.target.closest('[role="tab"]'); if(b)pickDayTab(b.getAttribute('data-pf'));
   });
   $('#dayTabs').addEventListener('keydown',dayTabsKey);
+  $('#mkRow').addEventListener('click',e=>{
+    const b=e.target.closest('[data-mkmore]'); if(!b)return;
+    b.focus(); UI.mkOpen=!UI.mkOpen; renderMarkets();
+  });
   $$('#heroMode button').forEach(b=>b.addEventListener('click',()=>{
     $$('#heroMode button').forEach(x=>x.classList.remove('on')); b.classList.add('on');
     UI.heroMode=b.getAttribute('data-m'); renderHero();
